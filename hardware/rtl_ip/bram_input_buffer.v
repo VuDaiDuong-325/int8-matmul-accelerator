@@ -1,4 +1,5 @@
 `timescale 1ns / 1ps
+`default_nettype none
 //////////////////////////////////////////////////////////////////////////////////
 // Company: 
 // Engineer: 
@@ -145,4 +146,5 @@ module bram_input_buffer #(
 
     assign rd_data_o = pipeline_r;
 
-endmodule
+endmodule
+`default_nettype wire

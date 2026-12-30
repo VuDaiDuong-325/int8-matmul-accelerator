@@ -1,4 +1,5 @@
 `timescale 1ns / 1ps
+`default_nettype none
 //////////////////////////////////////////////////////////////////////////////////
 // Company: 
 // Engineer: 
@@ -14,13 +15,13 @@
 
 (* use_dsp = "yes" *)
 module mac_core(
-    input                       CLK_i,
-    input                       RST_i,
-    input                       valid_i,
-    input                       clear_acc_i,
-    input                       last_mac_i,
-    input signed        [7:0]   w_i,
-    input signed        [7:0]   x_i,
+    input  wire                 CLK_i,
+    input  wire                 RST_i,
+    input  wire                 valid_i,
+    input  wire                 clear_acc_i,
+    input  wire                 last_mac_i,
+    input  wire signed  [7:0]   w_i,
+    input  wire signed  [7:0]   x_i,
     output reg signed   [31:0]  psum_o,
     output reg                  valid_o
 );
@@ -96,3 +97,4 @@ module mac_core(
         end
     end
 endmodule
+`default_nettype wire

@@ -1,4 +1,5 @@
 `timescale 1ns / 1ps
+`default_nettype none
 //==============================================================================
 // Module   : l2_tiling_agu   (v6 - arbitrary M/K/N, INT32 out, per-channel requant)
 // Project  : INT8 GEMM Accelerator - KV260 / LLM
@@ -64,11 +65,38 @@ module l2_tiling_agu #(
     input  wire [ADDR_W-1:0]  cfg_ldc_i,          // byte (INT8)
     input  wire [ADDR_W-1:0]  cfg_ldc32_i,        // byte (INT32)
     input  wire [1:0]         cfg_out_mode_i,     // [0]=INT8  [1]=INT32
+    input  wire               cfg_b_packed_i,     // 0: B row-major | 1: B packed block 64KB (nb, kb)
+    input  wire               cfg_sat_sym_i,      // 0: clamp [-128,127] | 1: symmetric [-127,127]
+    input  wire               cfg_b_striped_i,    // Level 2: 1 = doc B tu bo dem 4-port striped B0..B3 (0 extra CMA cho Prefill)
+    input  wire [ADDR_W-1:0]  cfg_base_b1_i,
+    input  wire [ADDR_W-1:0]  cfg_base_b2_i,
+    input  wire [ADDR_W-1:0]  cfg_base_b3_i,
+
+    // Level 2: Cong chia se bo int32_int8_requant_pc (64 DSP) cho gemv_post_s2mm
+    input  wire               ext_rq_en_i,
+    input  wire               ext_rq_in_valid_i,
+    input  wire [N*32-1:0]    ext_rq_acc_i,
+    input  wire [N*32-1:0]    ext_rq_bias_i,
+    input  wire [N*32-1:0]    ext_rq_mult_i,
+    input  wire [N*8-1:0]     ext_rq_shift_i,
+    input  wire [N*32-1:0]    ext_rq_zp_i,
+    output wire               ext_rq_ovalid_o,
+    output wire [N*8-1:0]     ext_rq_odata_o,
+    output wire [N-1:0]       ext_rq_osat_o,
 
     input  wire   start_i,
     output reg    busy_o,
     output reg    done_o,
     output reg    err_o,
+
+    // Tier 1: Hardware Performance Counters & Saturation Status
+    output reg  [31:0]        perf_cyc_busy_o,
+    output reg  [31:0]        perf_cyc_fetch_b_o,
+    output reg  [31:0]        perf_cyc_wait_gbuf_o,
+    output reg  [31:0]        perf_cyc_drain_o,
+    output reg  [31:0]        perf_cyc_core_run_o,
+    output wire [31:0]        sat_status_o,
+    output reg  [255:0]       sat_row_mask_o,
 
     output reg  [71:0]     mm2s_cmd_tdata,
     output reg             mm2s_cmd_tvalid,
@@ -98,17 +126,20 @@ module l2_tiling_agu #(
     localparam [ADDR_W-1:0] N_BLK_ADDR = N_BLK;
     localparam [ADDR_W-1:0] K_BLK_ADDR = K_BLK;
 
+    // synthesis translate_off
     initial begin
         if (M_BLK != 256 || N_BLK != 256 || K_BLK != 256 || N != 16)
             $display("[l2_tiling_agu] ERROR: thiet ke chi ho tro N=16, M_BLK=N_BLK=K_BLK=256");
     end
+    // synthesis translate_on
 
     localparam [3:0] F_IDLE = 4'd0, F_WAIT_SLOT = 4'd1, F_A_CMD = 4'd2, F_A_DATA = 4'd3,
                      F_B_CMD = 4'd4, F_B_DATA = 4'd5, F_DONE = 4'd6,
                      F_P_CMD = 4'd7, F_P_DATA = 4'd8;
 
     // Bo NHAN (recv) + DRAIN. (v7: C_PREP / C_WAIT_SLOT / C_FEED_AB da chuyen sang generator G_*)
-    localparam [4:0] C_IDLE = 5'd0,  C_RECV = 5'd4,  C_BLKEND = 5'd5, C_PWAIT = 5'd6,
+    localparam [4:0] C_IDLE = 5'd0,  C_INIT = 5'd1,  C_INIT2 = 5'd2,
+                     C_RECV = 5'd4,  C_BLKEND = 5'd5, C_PWAIT = 5'd6,
                      C_DRAIN = 5'd7, C_NEXT_BLOCK = 5'd8,
                      C_WAIT_STS = 5'd9, C_DONE_ST = 5'd10;
     // Generator cap du lieu A/B vao compute core
@@ -140,8 +171,9 @@ module l2_tiling_agu #(
         (kd32_w != 0) && ((kd32_w & (kd32_w - 32'd1)) == 0) && (kd32_w <= K_BLK) &&
         (cfg_out_mode_i != 2'b00) &&
         (cfg_base_a_i[3:0] == 0) && (cfg_base_b_i[3:0] == 0) &&
+        (!cfg_b_striped_i || ((cfg_base_b1_i[3:0] == 0) && (cfg_base_b2_i[3:0] == 0) && (cfg_base_b3_i[3:0] == 0))) &&
         (cfg_lda_i[3:0] == 0) && (cfg_ldb_i[3:0] == 0) &&
-        (cfg_lda_i >= k_ceil16_w) && (cfg_ldb_i >= n_ceil16_w) &&
+        (cfg_lda_i >= k_ceil16_w) && (cfg_b_striped_i || cfg_b_packed_i || (cfg_ldb_i >= n_ceil16_w)) &&
         (!out_int8_w  || ((cfg_base_c_i[3:0] == 0) && (cfg_ldc_i[3:0] == 0) &&
                           (cfg_ldc_i >= n32_w) && (cfg_base_param_i[3:0] == 0))) &&
         (!out_int32_w || ((cfg_base_c32_i[3:0] == 0) && (cfg_ldc32_i[3:0] == 0) &&
@@ -169,6 +201,14 @@ module l2_tiling_agu #(
     reg [ADDR_W-1:0] f_addr_b_nblk_r, f_addr_b_kn_r, f_addr_b_cur_r;
     reg [8:0] a_cmd_row_r, a_recv_row_r; reg [3:0] a_beat_cnt_r; reg a_cmd_tx_r;
     reg [8:0] b_cmd_row_r, b_recv_row_r; reg [3:0] b_beat_cnt_r; reg b_cmd_tx_r;
+    // Level 2: Con tro doc B 4-port striped (Prefill M>=2 dung chung B0..B3 voi GEMV, 0 MB RAM phu)
+    reg [ADDR_W-1:0] r_k_strip_bytes_r;   // K * 16 byte / dai doc
+    reg [ADDR_W-1:0] f_sb_ngoff_r;        // offset theo n_blk (= n_blk * 4 * K * 16)
+    reg [ADDR_W-1:0] f_sb_koff_r;         // offset theo k_blk (= k_blk * 256 * 16)
+    reg [ADDR_W-1:0] f_sb_cur_off_r;      // offset trong cong p cua dai ni dang phat lenh
+    reg [4:0]        b_s_cmd_ni_r;        // chi so dai ni dang phat lenh (0..b_beats_w-1)
+    reg [3:0]        b_s_recv_ni_r;       // chi so dai ni dang nhan (0..15)
+    reg [7:0]        b_s_recv_k_r;        // chi so k trong dai dang nhan (0..f_kv_w-1)
 
     reg [DIM_W-1:0] c_m_blk_cnt_r, c_n_blk_cnt_r, c_k_blk_cnt_r;
     reg [ADDR_W-1:0] c_addr_c_mblk_r,   c_addr_c_tile_r;
@@ -186,13 +226,35 @@ module l2_tiling_agu #(
     reg [3:0]       g_mi_last_r, g_ni_last_r;
     reg [7:0]       g_flen_m1_r;                      // so buoc feed cua K-block - 1
     reg [8:0]       g_kv_r;                           // K hop le cua K-block
+    // Level 3A (P3 + v3.1): pipeline 2 tang tinh blk_last, tail sizes, nch_full/tail va g_flen_tail_m1_r
+    reg [DIM_W-1:0] m_blk_last_r;
+    reg [DIM_W-1:0] n_blk_last_r;
+    reg [DIM_W-1:0] k_blk_last_p1_r;
+    reg [8:0]       mv_tail_p1_r;
+    reg [8:0]       nv_tail_p1_r;
+    reg [8:0]       kv_tail_p1_r;
+    reg [8:0]       kd_p1_r;
+    reg [3:0]       kd_sh_p1_r;
+    reg [8:0]       nch_full_r;
+    reg [8:0]       nch_tail_r;
+    reg [7:0]       g_flen_tail_m1_r;
+    // v3.1: chot truoc kich thuoc block va co next-block tai F_WAIT_SLOT -> F_A_CMD (cat 11 -> 3 tang logic)
+    reg [8:0]       f_mv_r, f_mv_m1_r, f_kv_r, f_kv_m1_r;
+    reg             f_k_has_next_r, f_n_has_next_r, f_m_has_next_r;
 
     // --- Pha DRAIN = bộ PHÁT (producer) + bộ GHI (writer) chạy song song, nối bằng FIFO nhỏ ---
-    //   Producer: mỗi chu kỳ đọc 1 hàng (16 lane) từ C_ACCUM, cho qua requant theo kênh (pipeline 7 tầng),
+    //   Producer: mỗi chu kỳ đọc 1 hàng (16 lane) từ C_ACCUM, cho qua requant theo kênh (pipeline 1+7 tầng),
     //             đẩy accumulator thô vào raw_fifo và kết quả INT8 vào i8_fifo.
     //   Writer  : lấy đầu FIFO, phát lệnh S2MM. Latency requant được che hoàn toàn.
     reg [7:0] iss_row_r;  reg [3:0] iss_ni_r;  reg iss_done_r;   // con trỏ producer
-    reg       iss_v_d1_r; reg [3:0] iss_ni_d1_r;                  // pipeline đọc URAM (1 chu kỳ)
+    reg       iss_v_d1_r; reg [3:0] iss_ni_d1_r;                  // pipeline đọc URAM tầng 1
+    reg [7:0] iss_row_d1_r; reg     iss_mb0_d1_r;
+    reg       iss_v_d2_r; reg [3:0] iss_ni_d2_r;                  // pipeline đọc URAM tầng 2 (khớp READ_LATENCY_B=2 / OREG)
+    reg [7:0] iss_row_d2_r; reg     iss_mb0_d2_r;
+    // Level 3A (P4): chot kich thuoc block 1 lan khi vao C_DRAIN (cat 11 tang logic vao CE dia chi)
+    reg [7:0] d_mv_m1_r;
+    reg [8:0] d_nv_r;
+    reg [3:0] d_ni_last_r;
     reg [7:0] wr_row_r;   reg [3:0] wr_ni_r;                      // con trỏ writer
     reg [2:0] w_state_r;
     reg [ADDR_W-1:0] r_addr_c_drow_r,   r_addr_c_cur_r;
@@ -200,14 +262,13 @@ module l2_tiling_agu #(
 
     // -------------------------------------------------------------------------
     // Kích thước hợp lệ của block hiện tại (fetch side & compute side)
-    //   valid = min(BLK, total - blk_idx*BLK)   (1..256)
+    //   valid = (blk < blk_last) ? BLK : tail   (loại bỏ 3 bộ trừ 32-bit ở fetch)
     // -------------------------------------------------------------------------
-    wire [31:0] f_m_rem_w = m32_w - ({{(32-DIM_W){1'b0}}, f_m_blk_cnt_r} << LOG2BLK);
-    wire [31:0] f_n_rem_w = n32_w - ({{(32-DIM_W){1'b0}}, f_n_blk_cnt_r} << LOG2BLK);
-    wire [31:0] f_k_rem_w = k32_w - ({{(32-DIM_W){1'b0}}, f_k_blk_cnt_r} << LOG2BLK);
-    wire [8:0]  f_mv_w = (f_m_rem_w > M_BLK) ? M_BLK[8:0] : f_m_rem_w[8:0];
-    wire [8:0]  f_nv_w = (f_n_rem_w > N_BLK) ? N_BLK[8:0] : f_n_rem_w[8:0];
-    wire [8:0]  f_kv_w = (f_k_rem_w > K_BLK) ? K_BLK[8:0] : f_k_rem_w[8:0];
+    wire [8:0]  mv_tail_w = (cfg_m_total_i[7:0] == 8'd0) ? M_BLK[8:0] : {1'b0, cfg_m_total_i[7:0]};
+    wire [8:0]  nv_tail_w = (cfg_n_total_i[7:0] == 8'd0) ? N_BLK[8:0] : {1'b0, cfg_n_total_i[7:0]};
+    wire [8:0]  f_mv_w = (f_m_blk_cnt_r < m_blk_last_r)    ? M_BLK[8:0] : mv_tail_p1_r;
+    wire [8:0]  f_nv_w = (f_n_blk_cnt_r < n_blk_last_r)    ? N_BLK[8:0] : nv_tail_p1_r;
+    wire [8:0]  f_kv_w = (f_k_blk_cnt_r < k_blk_last_p1_r) ? K_BLK[8:0] : kv_tail_p1_r;
 
     wire [31:0] c_m_rem_w = m32_w - ({{(32-DIM_W){1'b0}}, c_m_blk_cnt_r} << LOG2BLK);
     wire [31:0] c_n_rem_w = n32_w - ({{(32-DIM_W){1'b0}}, c_n_blk_cnt_r} << LOG2BLK);
@@ -239,21 +300,34 @@ module l2_tiling_agu #(
         end
     endfunction
     wire [3:0] kd_sh_w = f_log2(cfg_k_dim_i[8:0]);
-    wire [9:0] g_flen_w = ((({1'b0, g_kv_w} + {1'b0, cfg_k_dim_i[8:0]} - 10'd1) >> kd_sh_w) << kd_sh_w);
+    wire [9:0] g_flen_tail_w    = ((({1'b0, kv_tail_p1_r} + {1'b0, kd_p1_r} - 10'd1) >> kd_sh_p1_r) << kd_sh_p1_r);
+    wire [9:0] g_flen_tail_m1_w = g_flen_tail_w - 10'd1;
+    wire [8:0] c_mv_m1_w        = c_mv_w - 9'd1;
 
     // so chunk moi tile cua K-block: day (256/k_dim) va K-block cuoi (kv_tail)
-    wire [31:0] k_tail_rem_w = k32_w - ({{(32-DIM_W){1'b0}}, k_blk_last_w} << LOG2BLK);
-    wire [8:0]  kv_tail_w    = (k_tail_rem_w > K_BLK) ? K_BLK[8:0] : k_tail_rem_w[8:0];
-    wire [8:0]  nch_full_w   = K_BLK[8:0] >> kd_sh_w;
-    wire [9:0]  nch_tail_sum_w = {1'b0, kv_tail_w} + {1'b0, cfg_k_dim_i[8:0]} - 10'd1;
-    wire [8:0]  nch_tail_w   = nch_tail_sum_w[9:0] >> kd_sh_w;
-    // nch cua K-block KE TIEP trong chuoi (sau K-block c_k_blk_cnt_r; vong ve 0 khi het output block)
-    wire [DIM_W-1:0] c_k_next_w = (c_k_blk_cnt_r < k_blk_last_w) ? (c_k_blk_cnt_r + 1'b1) : {DIM_W{1'b0}};
-    wire [8:0]  nch_next_w   = (c_k_next_w == k_blk_last_w) ? nch_tail_w : nch_full_w;
+    // kv_tail = (K % 256 == 0) ? 256 : (K % 256)  (mathematically exact for K >= 1, cuts 8 logic levels)
+    wire [8:0]  kv_tail_w      = (cfg_k_total_i[7:0] == 8'd0) ? K_BLK[8:0] : {1'b0, cfg_k_total_i[7:0]};
+    wire [8:0]  nch_full_p1_w  = K_BLK[8:0] >> kd_sh_p1_r;
+    wire [9:0]  nch_tail_sum_w = {1'b0, kv_tail_p1_r} + {1'b0, kd_p1_r} - 10'd1;
+    wire [8:0]  nch_tail_p1_w  = nch_tail_sum_w[9:0] >> kd_sh_p1_r;
+    // nch cua K-block KE TIEP trong chuoi (dung hoan toan gia tri da dang ky)
+    wire [DIM_W-1:0] c_k_next_w = (c_k_blk_cnt_r < k_blk_last_p1_r) ? (c_k_blk_cnt_r + 1'b1) : {DIM_W{1'b0}};
+    wire [8:0]  nch_next_w      = (c_k_next_w == k_blk_last_p1_r) ? nch_tail_r : nch_full_r;
 
     // BTT (byte) của 1 hàng A / B đọc từ DDR, làm tròn lên 16 byte
-    wire [9:0] a_btt_w = ((f_kv_w + 10'd15) >> 4) << 4;
-    wire [9:0] b_btt_w = ((f_nv_w + 10'd15) >> 4) << 4;
+    wire [9:0]  a_btt_w       = ((f_kv_r + 10'd15) >> 4) << 4;
+    wire [9:0]  b_btt_w       = ((f_nv_w + 10'd15) >> 4) << 4;
+    // Tier 1 (PL-1): B packed block-major (nb, kb) — 1 lệnh MM2S duy nhất cho cả block (tối đa 64 KB)
+    // Pipeline 2 tầng (f_kv_p1_r/b_beats_p1_r -> b_blk_btt_r) cắt chuỗi tổ hợp 22 mức về ~5 mức cho 200 MHz
+    // (f_kv_w và f_nv_w ổn định suốt F_WAIT_SLOT -> F_A_CMD -> F_A_DATA >= 3 chu kỳ trước F_B_CMD)
+    wire [4:0]  b_beats_w        = b_btt_w[8:4];                     // 1..16 beat (16 byte/beat) mỗi hàng B
+    wire [4:0]  b_beats_m1_w     = b_beats_w - 5'd1;                 // 0..15
+    reg  [8:0]  f_kv_p1_r;
+    reg  [4:0]  b_beats_p1_r;
+    reg  [3:0]  b_beats_m1_p1_r;
+    wire [12:0] b_blk_beats_p1_w = f_kv_p1_r * b_beats_p1_r;         // 1..4096 beat / block
+    reg  [16:0] b_blk_btt_r;                                         // 16..65536 byte / block (vừa 23-bit BTT)
+    wire        b_row_end_w      = cfg_b_packed_i ? (b_beat_cnt_r == b_beats_m1_p1_r) : mm2s_tlast;
 
     // -------------------------------------------------------------------------
     // Handshake nạp bảng tham số (compute yêu cầu, fetch phục vụ) - 4 pha
@@ -264,10 +338,11 @@ module l2_tiling_agu #(
     wire       pram_we_w = (fetch_state_r == F_P_DATA) && mm2s_tvalid;
 
     // -------------------------------------------------------------------------
-    // S2MM status counter (đếm theo LỆNH, mỗi lệnh S2MM sinh 1 status)
+    // S2MM status counter + DMA error flag (PG022: s2mm_sts_tdata[6:4] = SLVERR/DECERR/INTERR)
     // -------------------------------------------------------------------------
     reg [31:0] s2mm_sts_expected_r;
     reg [31:0] s2mm_sts_received_r;
+    reg        s2mm_dma_err_r;
 
     // =========================================================================
     // BẢNG THAM SỐ REQUANT THEO KÊNH: 16 bank x 16 mục x 128 bit (LUTRAM)
@@ -286,7 +361,7 @@ module l2_tiling_agu #(
                 if (pram_we_w && (p_idx_r[3:0] == gp))
                     mem_r[p_idx_r[7:4]] <= mm2s_tdata;
             end
-            wire [127:0] ent_w = mem_r[iss_ni_d1_r];
+            wire [127:0] ent_w = mem_r[iss_ni_d2_r];
             assign rq_bias_w [gp*32 +: 32] = ent_w[31:0];
             assign rq_mult_w [gp*32 +: 32] = ent_w[63:32];
             assign rq_shift_w[gp*8  +: 8 ] = ent_w[71:64];
@@ -333,23 +408,35 @@ module l2_tiling_agu #(
         end
     endgenerate
 
-    // -- 2. GBUFB (1 Block RAM lớn) --
+    // -- 2. GBUFB (UltraRAM288: 8K x 128b = 4 URAM, giải phóng 28.5 BRAM36, READ_LATENCY_B=2 bật OREG) --
     wire [127:0] core_b_tdata_w;
     reg core_b_tvalid_d1_r, core_b_tlast_d1_r;
+    reg core_b_tvalid_d2_r, core_b_tlast_d2_r;
     wire core_b_tready_w;
+    wire b_pipe_adv_w = core_b_tready_w || !core_b_tvalid_d2_r;
     wire we_b_w = (fetch_state_r == F_B_DATA && mm2s_tvalid);
+
+    wire [ADDR_W-1:0] sb_port_base_w = (b_s_cmd_ni_r[1:0] == 2'd0) ? cfg_base_b_i  :
+                                       (b_s_cmd_ni_r[1:0] == 2'd1) ? cfg_base_b1_i :
+                                       (b_s_cmd_ni_r[1:0] == 2'd2) ? cfg_base_b2_i : cfg_base_b3_i;
+    wire [ADDR_W-1:0] sb_cmd_addr_w  = sb_port_base_w + f_sb_cur_off_r;
+    wire [12:0]       sb_strip_btt_w = {f_kv_p1_r, 4'b0000};
 
     xpm_memory_sdpram #(
         .ADDR_WIDTH_A(13), .ADDR_WIDTH_B(13),
         .WRITE_DATA_WIDTH_A(128), .READ_DATA_WIDTH_B(128),
-        .MEMORY_SIZE(128 * 8192), .READ_LATENCY_B(1), .MEMORY_PRIMITIVE("block"),
+        .MEMORY_SIZE(128 * 8192), .READ_LATENCY_B(2), .MEMORY_PRIMITIVE("ultra"),
         .WRITE_MODE_B("read_first")
     ) u_gbufB (
         .clka(CLK_i), .clkb(CLK_i), .ena(1'b1),
-        .enb(core_b_tready_w || !core_b_tvalid_d1_r),
-        .wea(we_b_w), .addra({fetch_sel_r, b_beat_cnt_r, b_recv_row_r[7:0]}), .dina(mm2s_tdata),
+        .enb(b_pipe_adv_w),
+        .wea(we_b_w),
+        .addra({fetch_sel_r, cfg_b_striped_i ? b_s_recv_ni_r : b_beat_cnt_r,
+                             cfg_b_striped_i ? b_s_recv_k_r  : b_recv_row_r[7:0]}),
+        .dina(mm2s_tdata),
         .addrb({g_sel_r, gb_ni_r, b_step_k_r}), .doutb(core_b_tdata_w),
-        .sleep(1'b0), .regceb(1'b1), .injectsbiterra(1'b0), .injectdbiterra(1'b0)
+        .rstb(1'b0), .sleep(1'b0), .regceb(b_pipe_adv_w),
+        .injectsbiterra(1'b0), .injectdbiterra(1'b0)
     );
 
     // -- 3. PIPELINE FEED A/B (v7: moi stream co chi so tile rieng, tile ke chay khong co bong bóng) --
@@ -368,6 +455,7 @@ module l2_tiling_agu #(
     always @(posedge CLK_i) begin
         if (!RST_i) begin
             core_a_tvalid_d1_r <= 0; core_b_tvalid_d1_r <= 0;
+            core_b_tvalid_d2_r <= 0; core_b_tlast_d2_r  <= 0;
             a_send_done_r <= 0; b_send_done_r <= 0;
             a_req_done_r <= 0; b_req_done_r <= 0;
             a_col_k_r <= 0; b_step_k_r <= 0;
@@ -380,6 +468,7 @@ module l2_tiling_agu #(
                 a_col_k_r <= 0; b_step_k_r <= 0;
                 ga_mi_r <= 0; ga_ni_r <= 0; gb_mi_r <= 0; gb_ni_r <= 0;
                 core_a_tvalid_d1_r <= 0; core_b_tvalid_d1_r <= 0;
+                core_b_tvalid_d2_r <= 0; core_b_tlast_d2_r  <= 0;
             end else begin
                 // Bang chuyen A
                 if (core_a_tready_w || !core_a_tvalid_d1_r) begin
@@ -400,8 +489,10 @@ module l2_tiling_agu #(
                 end
                 if (core_a_tvalid_d1_r && core_a_tready_w && core_a_tlast_d1_r) a_send_done_r <= 1'b1;
 
-                // Bang chuyen B
-                if (core_b_tready_w || !core_b_tvalid_d1_r) begin
+                // Bang chuyen B (2 tầng pipeline khớp URAM READ_LATENCY_B = 2, stall đồng bộ theo b_pipe_adv_w)
+                if (b_pipe_adv_w) begin
+                    core_b_tvalid_d2_r <= core_b_tvalid_d1_r;
+                    core_b_tlast_d2_r  <= core_b_tlast_d1_r;
                     if (req_b_w) begin
                         core_b_tvalid_d1_r <= 1'b1;
                         core_b_tlast_d1_r  <= b_last_in_tile_w && b_last_tile_w;
@@ -413,18 +504,22 @@ module l2_tiling_agu #(
                         end else b_step_k_r <= b_step_k_r + 8'd1;
                     end else begin
                         core_b_tvalid_d1_r <= 1'b0;
+                        core_b_tlast_d1_r  <= 1'b0;
                     end
                 end
-                if (core_b_tvalid_d1_r && core_b_tready_w && core_b_tlast_d1_r) b_send_done_r <= 1'b1;
+                if (core_b_tvalid_d2_r && core_b_tready_w && core_b_tlast_d2_r) b_send_done_r <= 1'b1;
             end
         end
     end
 
-    // -- 4. C_ACCUM (UltraRAM) --
+    // -- 4. C_ACCUM (UltraRAM, READ_LATENCY_B=2 bật OREG cắt 1.37 ns trên vòng cộng dồn 250 MHz) --
     wire [511:0] c_accum_dout_w;
     reg  c_valid_d1_r, c_last_d1_r, c_k_0_d1_r;
     reg  [11:0] c_addr_d1_r;
     reg  [511:0] c_data_d1_r;
+    reg  c_valid_d2_r, c_k_0_d2_r;
+    reg  [11:0] c_addr_d2_r;
+    reg  [511:0] c_data_d2_r;
     wire [511:0] core_c32_tdata_w;
     wire core_c32_tvalid_w, core_c32_tlast_w, core_c32_tuser_w;
 
@@ -434,7 +529,9 @@ module l2_tiling_agu #(
     always @(posedge CLK_i) begin
         if (!RST_i) begin
             c_valid_d1_r <= 0;
+            c_valid_d2_r <= 0;
         end else begin
+            // Stage 1: nhận từ compute core khi đang ở C_RECV
             if (compute_state_r == C_RECV) begin
                 c_valid_d1_r <= core_c32_tvalid_w;
                 c_data_d1_r  <= core_c32_tdata_w;
@@ -444,6 +541,13 @@ module l2_tiling_agu #(
             end else begin
                 c_valid_d1_r <= 0;
             end
+            // Stage 2: luôn dịch tiếp để chốt nốt 2 hàng cuối vào URAM khi chuyển sang C_BLKEND
+            c_valid_d2_r <= c_valid_d1_r;
+            if (c_valid_d1_r) begin
+                c_data_d2_r <= c_data_d1_r;
+                c_addr_d2_r <= c_addr_d1_r;
+                c_k_0_d2_r  <= c_k_0_d1_r;
+            end
         end
     end
 
@@ -451,8 +555,8 @@ module l2_tiling_agu #(
     genvar gc;
     generate
         for (gc = 0; gc < N; gc = gc + 1) begin : CACC_ADD
-            assign c_new_row_w[gc*32 +: 32] = c_k_0_d1_r ? c_data_d1_r[gc*32 +: 32] :
-                   $signed(c_accum_dout_w[gc*32 +: 32]) + $signed(c_data_d1_r[gc*32 +: 32]);
+            assign c_new_row_w[gc*32 +: 32] = c_k_0_d2_r ? c_data_d2_r[gc*32 +: 32] :
+                   $signed(c_accum_dout_w[gc*32 +: 32]) + $signed(c_data_d2_r[gc*32 +: 32]);
         end
     endgenerate
 
@@ -462,42 +566,155 @@ module l2_tiling_agu #(
     xpm_memory_sdpram #(
         .ADDR_WIDTH_A(12), .ADDR_WIDTH_B(12),
         .WRITE_DATA_WIDTH_A(512), .READ_DATA_WIDTH_B(512),
-        .MEMORY_SIZE(512 * 4096), .READ_LATENCY_B(1), .MEMORY_PRIMITIVE("ultra"),
+        .MEMORY_SIZE(512 * 4096), .READ_LATENCY_B(2), .MEMORY_PRIMITIVE("ultra"),
         .WRITE_MODE_B("read_first")
     ) u_c_accum (
         .clka(CLK_i), .clkb(CLK_i), .ena(1'b1), .enb(1'b1),
-        .wea(c_valid_d1_r), .addra(c_addr_d1_r), .dina(c_new_row_w),
+        .wea(c_valid_d2_r), .addra(c_addr_d2_r), .dina(c_new_row_w),
         .addrb(c_rd_addr_w), .doutb(c_accum_dout_w),
-        .sleep(1'b0), .regceb(1'b1), .injectsbiterra(1'b0), .injectdbiterra(1'b0)
+        .rstb(1'b0), .sleep(1'b0), .regceb(1'b1), .injectsbiterra(1'b0), .injectdbiterra(1'b0)
     );
 
     // =========================================================================
     // COMPUTE CORE (num_k_tiles ĐỘNG theo block: c_nch_r)
     // =========================================================================
+    wire core_run_w;
     gemm_compute_core #(
         .N(N), .DATA_WIDTH(8), .FIFO_DEPTH(FIFO_DEPTH), .BRAM_DEPTH(BRAM_DEPTH)
     ) u_gemm_compute_core (
         .CLK_i(CLK_i), .RST_i(RST_i),
         .k_dim_i({{(32-DIM_W){1'b0}}, cfg_k_dim_i}), .num_k_tiles_i({23'd0, c_nch_r}),
         .s_axis_a_tdata_i(core_a_tdata_w), .s_axis_a_tvalid_i(core_a_tvalid_d1_r), .s_axis_a_tready_o(core_a_tready_w), .s_axis_a_tlast_i(core_a_tlast_d1_r),
-        .s_axis_b_tdata_i(core_b_tdata_w), .s_axis_b_tvalid_i(core_b_tvalid_d1_r), .s_axis_b_tready_o(core_b_tready_w), .s_axis_b_tlast_i(core_b_tlast_d1_r),
-        .m_axis_c32_tdata_o(core_c32_tdata_w), .m_axis_c32_tvalid_o(core_c32_tvalid_w), .m_axis_c32_tready_i(core_c32_tready_w), .m_axis_c32_tlast_o(core_c32_tlast_w), .m_axis_c32_tuser_o(core_c32_tuser_w)
+        .s_axis_b_tdata_i(core_b_tdata_w), .s_axis_b_tvalid_i(core_b_tvalid_d2_r), .s_axis_b_tready_o(core_b_tready_w), .s_axis_b_tlast_i(core_b_tlast_d2_r),
+        .m_axis_c32_tdata_o(core_c32_tdata_w), .m_axis_c32_tvalid_o(core_c32_tvalid_w), .m_axis_c32_tready_i(core_c32_tready_w), .m_axis_c32_tlast_o(core_c32_tlast_w), .m_axis_c32_tuser_o(core_c32_tuser_w),
+        .core_run_o(core_run_w)
     );
 
     // =========================================================================
-    // REQUANT THEO KÊNH
+    // REQUANT THEO KÊNH + THEO DÕI CỜ BÃO HÒA (Tier 1 #7 + Level 2 shared mux + Level 3A P1 reg)
     // =========================================================================
-    wire            rq_in_valid_w = iss_v_d1_r && out_int8_w;
+    wire            rq_in_valid_w = iss_v_d2_r && out_int8_w;
+    // Level 3A (P1): chen 1 tang FF giua URAM u_c_accum (+ PRAM) va u_requant_pc (cat duong gang 4.051 ns -> ~2.0 ns)
+    // Khong doi latency nhanh ext_rq (gemv_post_s2mm da dang ky ngo ra san).
+    reg             rq_in_valid_d2_r;
+    reg  [N*32-1:0] rq_acc_d2_r, rq_bias_d2_r, rq_mult_d2_r, rq_zp_d2_r;
+    reg  [N*8-1:0]  rq_shift_d2_r;
+
+    always @(posedge CLK_i) begin
+        if (!RST_i) begin
+            rq_in_valid_d2_r <= 1'b0;
+        end else begin
+            rq_in_valid_d2_r <= rq_in_valid_w;
+            if (rq_in_valid_w) begin
+                rq_acc_d2_r   <= c_accum_dout_w;
+                rq_bias_d2_r  <= rq_bias_w;
+                rq_mult_d2_r  <= rq_mult_w;
+                rq_shift_d2_r <= rq_shift_w;
+                rq_zp_d2_r    <= rq_zp_w;
+            end
+        end
+    end
+
     wire            rq_ovalid_w;
     wire [N*8-1:0]  rq_odata_w;
+    wire [N-1:0]    rq_osat_w;
 
     int32_int8_requant_pc #(.N(N)) u_requant_pc (
         .CLK_i(CLK_i), .RST_i(RST_i),
-        .in_valid_i(rq_in_valid_w),
-        .acc_i(c_accum_dout_w),
-        .bias_i(rq_bias_w), .mult_i(rq_mult_w), .shift_i(rq_shift_w), .zp_i(rq_zp_w),
-        .out_valid_o(rq_ovalid_w), .out_data_o(rq_odata_w)
+        .in_valid_i(ext_rq_en_i ? ext_rq_in_valid_i : rq_in_valid_d2_r),
+        .acc_i     (ext_rq_en_i ? ext_rq_acc_i      : rq_acc_d2_r),
+        .bias_i    (ext_rq_en_i ? ext_rq_bias_i     : rq_bias_d2_r),
+        .mult_i    (ext_rq_en_i ? ext_rq_mult_i     : rq_mult_d2_r),
+        .shift_i   (ext_rq_en_i ? ext_rq_shift_i    : rq_shift_d2_r),
+        .zp_i      (ext_rq_en_i ? ext_rq_zp_i       : rq_zp_d2_r),
+        .sat_sym_i(cfg_sat_sym_i),
+        .out_valid_o(rq_ovalid_w), .out_data_o(rq_odata_w), .out_sat_o(rq_osat_w)
     );
+    assign ext_rq_ovalid_o = rq_ovalid_w;
+    assign ext_rq_odata_o  = rq_odata_w;
+    assign ext_rq_osat_o   = rq_osat_w;
+
+    // Đường ống siêu dữ liệu 8 tầng (1 tầng d2_r + L=7 của u_requant_pc) để lọc bỏ cột đệm (padding)
+    wire [8:0]    iss_rem_n_w = d_nv_r - {1'b0, iss_ni_d2_r, 4'b0000};
+    wire [4:0]    iss_nt_w    = (iss_rem_n_w >= 9'd16) ? 5'd16 : iss_rem_n_w[4:0];
+    wire [N-1:0]  iss_mask_w  = (iss_nt_w == 5'd16) ? 16'hFFFF : ((16'h0001 << iss_nt_w) - 16'h0001);
+
+    reg  [7:0]    rq_m_row_r  [0:7];
+    reg  [N-1:0]  rq_m_mask_r [0:7];
+    reg           rq_m_mb0_r  [0:7];
+    reg           sat_any_r;
+    reg  [23:0]   sat_cnt_r;
+    assign sat_status_o = {sat_any_r, 7'd0, sat_cnt_r};
+
+    function [4:0] popcnt16;
+        input [15:0] v;
+        integer b;
+        begin
+            popcnt16 = 5'd0;
+            for (b = 0; b < 16; b = b + 1) popcnt16 = popcnt16 + {4'd0, v[b]};
+        end
+    endfunction
+
+    wire [N-1:0]  rq_eff_sat_w = rq_osat_w & rq_m_mask_r[7];
+    wire [4:0]    rq_sat_pop_w = popcnt16(rq_eff_sat_w);
+    wire [24:0]   sat_cnt_next_w = {1'b0, sat_cnt_r} + {20'd0, rq_sat_pop_w};
+
+    integer ps;
+    always @(posedge CLK_i) begin
+        if (!RST_i) begin
+            for (ps = 0; ps < 8; ps = ps + 1) begin
+                rq_m_row_r[ps]  <= 8'd0;
+                rq_m_mask_r[ps] <= {N{1'b0}};
+                rq_m_mb0_r[ps]  <= 1'b0;
+            end
+            sat_any_r            <= 1'b0;
+            sat_cnt_r            <= 24'd0;
+            sat_row_mask_o       <= 256'd0;
+            perf_cyc_busy_o      <= 32'd0;
+            perf_cyc_fetch_b_o   <= 32'd0;
+            perf_cyc_wait_gbuf_o <= 32'd0;
+            perf_cyc_drain_o     <= 32'd0;
+            perf_cyc_core_run_o  <= 32'd0;
+        end else begin
+            // Dịch đường ống siêu dữ liệu 8 tầng song hành d2_r + u_requant_pc
+            rq_m_row_r[0]  <= iss_row_d2_r;
+            rq_m_mask_r[0] <= iss_mask_w;
+            rq_m_mb0_r[0]  <= iss_mb0_d2_r;
+            for (ps = 1; ps < 8; ps = ps + 1) begin
+                rq_m_row_r[ps]  <= rq_m_row_r[ps-1];
+                rq_m_mask_r[ps] <= rq_m_mask_r[ps-1];
+                rq_m_mb0_r[ps]  <= rq_m_mb0_r[ps-1];
+            end
+
+            if (start_i && (compute_state_r == C_IDLE)) begin
+                sat_any_r            <= 1'b0;
+                sat_cnt_r            <= 24'd0;
+                sat_row_mask_o       <= 256'd0;
+                perf_cyc_busy_o      <= 32'd0;
+                perf_cyc_fetch_b_o   <= 32'd0;
+                perf_cyc_wait_gbuf_o <= 32'd0;
+                perf_cyc_drain_o     <= 32'd0;
+                perf_cyc_core_run_o  <= 32'd0;
+            end else begin
+                if (!ext_rq_en_i && rq_ovalid_w && (rq_eff_sat_w != {N{1'b0}})) begin
+                    sat_any_r <= 1'b1;
+                    sat_cnt_r <= sat_cnt_next_w[24] ? 24'hFFFFFF : sat_cnt_next_w[23:0];
+                    if (rq_m_mb0_r[7]) sat_row_mask_o[rq_m_row_r[7]] <= 1'b1;
+                end
+                if (busy_o) begin
+                    perf_cyc_busy_o <= perf_cyc_busy_o + 32'd1;
+                    if ((fetch_state_r == F_B_CMD) || (fetch_state_r == F_B_DATA))
+                        perf_cyc_fetch_b_o <= perf_cyc_fetch_b_o + 32'd1;
+                    if (g_state_r == G_WAIT)
+                        perf_cyc_wait_gbuf_o <= perf_cyc_wait_gbuf_o + 32'd1;
+                    if ((compute_state_r == C_PWAIT) || (compute_state_r == C_DRAIN) || (compute_state_r == C_WAIT_STS))
+                        perf_cyc_drain_o <= perf_cyc_drain_o + 32'd1;
+                    if (core_run_w)
+                        perf_cyc_core_run_o <= perf_cyc_core_run_o + 32'd1;
+                end
+            end
+        end
+    end
 
     // =========================================================================
     // FIFO giữa producer và writer (16 mục, LUTRAM, đọc bất đồng bộ)
@@ -535,7 +752,7 @@ module l2_tiling_agu #(
     // =========================================================================
     // S2MM: số cột hợp lệ của tile drain, tkeep, số beat INT32
     // =========================================================================
-    wire [8:0] drain_rem_n_w = c_nv_w - {1'b0, wr_ni_r, 4'b0000};     // >= 1 (theo con trỏ writer)
+    wire [8:0] drain_rem_n_w = d_nv_r - {1'b0, wr_ni_r, 4'b0000};      // >= 1 (theo con trỏ writer)
     wire [4:0] nt_w          = (drain_rem_n_w >= 9'd16) ? 5'd16 : drain_rem_n_w[4:0];
     reg  [4:0] nt_r;                                                   // số cột hợp lệ (1..16)
     wire [2:0] nb32_w        = (nt_r + 5'd3) >> 2;                     // số beat INT32 (1..4)
@@ -583,22 +800,57 @@ module l2_tiling_agu #(
             g_state_r <= G_IDLE;
             g_m_blk_r <= 0; g_n_blk_r <= 0; g_k_blk_r <= 0;
             g_mi_last_r <= 0; g_ni_last_r <= 0; g_flen_m1_r <= 0; g_kv_r <= 0;
-            s2mm_sts_expected_r <= 0; s2mm_sts_received_r <= 0;
+            m_blk_last_r <= 0; n_blk_last_r <= 0; k_blk_last_p1_r <= 0;
+            mv_tail_p1_r <= 9'd1; nv_tail_p1_r <= 9'd1; kv_tail_p1_r <= 9'd1; kd_p1_r <= 9'd1; kd_sh_p1_r <= 4'd0;
+            nch_full_r <= 9'd1; nch_tail_r <= 9'd1; g_flen_tail_m1_r <= 8'd0;
+            f_mv_r <= 9'd1; f_mv_m1_r <= 9'd0; f_kv_r <= 9'd1; f_kv_m1_r <= 9'd0;
+            f_k_has_next_r <= 1'b0; f_n_has_next_r <= 1'b0; f_m_has_next_r <= 1'b0;
+            d_mv_m1_r <= 8'd0; d_nv_r <= 9'd1; d_ni_last_r <= 4'd0;
+            s2mm_sts_expected_r <= 0; s2mm_sts_received_r <= 0; s2mm_dma_err_r <= 1'b0;
             p_req_r <= 0; p_ack_r <= 0; p_ret_done_r <= 0; p_idx_r <= 0;
             c_nch_r <= 0;
             raw_wp_r <= 0; raw_rp_r <= 0; i8_wp_r <= 0; i8_rp_r <= 0; occ_r <= 0;
-            iss_v_d1_r <= 0; iss_done_r <= 1; w_state_r <= W_IDLE;
+            iss_v_d1_r <= 0; iss_v_d2_r <= 0; iss_done_r <= 1;
+            iss_row_d1_r <= 0; iss_mb0_d1_r <= 0; iss_ni_d1_r <= 0;
+            iss_row_d2_r <= 0; iss_mb0_d2_r <= 0; iss_ni_d2_r <= 0;
+            w_state_r <= W_IDLE;
             wc_row_r <= 0; wc_addr_r <= 0; wc_done_r <= 1; wd_done_r <= 1; wc_acc_r <= 0; wr_start_r <= 0;
+            f_kv_p1_r <= 0; b_beats_p1_r <= 0; b_beats_m1_p1_r <= 0; b_blk_btt_r <= 0;
+            r_k_strip_bytes_r <= 0; f_sb_ngoff_r <= 0; f_sb_koff_r <= 0; f_sb_cur_off_r <= 0;
+            b_s_cmd_ni_r <= 0; b_s_recv_ni_r <= 0; b_s_recv_k_r <= 0;
         end else begin
             done_o <= 1'b0;
 
-            // ---- Quản lý FIFO producer/writer + credit ----
-            iss_v_d1_r <= 1'b0;                          // mặc định; C_DRAIN ghi đè khi phát
-            if (iss_v_d1_r) begin                        // dữ liệu URAM hợp lệ ở chu kỳ này
+            // Pipeline tính b_blk_btt_r (2 chu kỳ: sẵn sàng trước khi FSM bước vào F_B_CMD)
+            f_kv_p1_r       <= f_kv_w;
+            b_beats_p1_r    <= b_beats_w;
+            b_beats_m1_p1_r <= b_beats_m1_w[3:0];
+            b_blk_btt_r     <= {b_blk_beats_p1_w, 4'b0000};
+
+            // Level 3A (P3 + v3.1): pipeline 2 chu ky tinh blk_last, tail sizes, nch_full/tail va g_flen_tail_m1_r
+            m_blk_last_r     <= m_blk_last_w;
+            n_blk_last_r     <= n_blk_last_w;
+            k_blk_last_p1_r  <= k_blk_last_w;
+            mv_tail_p1_r     <= mv_tail_w;
+            nv_tail_p1_r     <= nv_tail_w;
+            kv_tail_p1_r     <= kv_tail_w;
+            kd_p1_r          <= cfg_k_dim_i[8:0];
+            kd_sh_p1_r       <= kd_sh_w;
+            nch_full_r       <= nch_full_p1_w;
+            nch_tail_r       <= nch_tail_p1_w;
+            g_flen_tail_m1_r <= g_flen_tail_m1_w[7:0];
+
+            // ---- Quản lý FIFO producer/writer + credit (2 tầng khớp URAM OREG READ_LATENCY_B=2) ----
+            iss_v_d1_r   <= 1'b0;                        // mặc định; C_DRAIN ghi đè khi phát
+            iss_v_d2_r   <= iss_v_d1_r;
+            iss_ni_d2_r  <= iss_ni_d1_r;
+            iss_row_d2_r <= iss_row_d1_r;
+            iss_mb0_d2_r <= iss_mb0_d1_r;
+            if (iss_v_d2_r) begin                        // dữ liệu URAM (qua OREG) hợp lệ ở chu kỳ này
                 raw_mem[raw_wp_r[3:0]] <= c_accum_dout_w;
                 raw_wp_r <= raw_wp_r + 5'd1;
             end
-            if (rq_ovalid_w) begin                       // kết quả requant ra (sau 7 chu kỳ)
+            if (!ext_rq_en_i && rq_ovalid_w) begin       // kết quả requant ra (sau 7 chu kỳ)
                 i8_mem[i8_wp_r[3:0]] <= rq_odata_w;
                 i8_wp_r <= i8_wp_r + 5'd1;
             end
@@ -608,9 +860,11 @@ module l2_tiling_agu #(
             end
             occ_r <= occ_r + (iss_fire_w ? 5'd1 : 5'd0) - (pop_w ? 5'd1 : 5'd0);
 
-            // Đếm status S2MM để biết khi nào DMA thực sự ghi xong vào DDR
+            // Đếm status S2MM & kiểm tra cờ lỗi AXI4-MM (SLVERR[6] / DECERR[5] / INTERR[4])
             if (s2mm_sts_tvalid) begin
                 s2mm_sts_received_r <= s2mm_sts_received_r + 32'd1;
+                if (s2mm_sts_tdata[6:4] != 3'b000)
+                    s2mm_dma_err_r <= 1'b1;
             end
 
             // fetch hạ ack khi compute đã hạ req (handshake 4 pha)
@@ -623,6 +877,8 @@ module l2_tiling_agu #(
                         f_m_blk_cnt_r <= 0; f_n_blk_cnt_r <= 0; f_k_blk_cnt_r <= 0;
                         f_addr_a_mblk_r <= cfg_base_a_i; f_addr_a_mk_r <= cfg_base_a_i; f_addr_a_cur_r <= cfg_base_a_i;
                         f_addr_b_nblk_r <= cfg_base_b_i; f_addr_b_kn_r <= cfg_base_b_i; f_addr_b_cur_r <= cfg_base_b_i;
+                        r_k_strip_bytes_r <= {{(ADDR_W-DIM_W){1'b0}}, cfg_k_total_i} << 4;
+                        f_sb_ngoff_r <= 0; f_sb_koff_r <= 0; f_sb_cur_off_r <= 0;
                         fetch_sel_r <= 0; buf_ready_r[0] <= 0; buf_ready_r[1] <= 0;
                         p_ack_r <= 1'b0;
                         fetch_state_r <= F_WAIT_SLOT;
@@ -633,12 +889,21 @@ module l2_tiling_agu #(
                         // Compute cần bảng tham số: ưu tiên nạp trước khi fetch A/B tiếp theo
                         p_idx_r <= 0; p_ret_done_r <= 1'b0; fetch_state_r <= F_P_CMD;
                     end else if (!buf_ready_r[fetch_sel_r]) begin
-                        a_cmd_row_r <= 0; a_recv_row_r <= 0; a_beat_cnt_r <= 0; a_cmd_tx_r <= 0; fetch_state_r <= F_A_CMD;
+                        a_cmd_row_r <= 0; a_recv_row_r <= 0; a_beat_cnt_r <= 0; a_cmd_tx_r <= 0;
+                        // Chốt trước kích thước block & cờ next-block cho suốt chu trình A/B (cắt 11 -> 3 tầng logic)
+                        f_mv_r         <= f_mv_w;
+                        f_mv_m1_r      <= f_mv_w - 9'd1;
+                        f_kv_r         <= f_kv_w;
+                        f_kv_m1_r      <= f_kv_w - 9'd1;
+                        f_k_has_next_r <= (f_k_blk_cnt_r < k_blk_last_p1_r);
+                        f_n_has_next_r <= (f_n_blk_cnt_r < n_blk_last_r);
+                        f_m_has_next_r <= (f_m_blk_cnt_r < m_blk_last_r);
+                        fetch_state_r <= F_A_CMD;
                     end
                 end
                 F_A_CMD, F_A_DATA: begin
                     if (fetch_state_r == F_A_CMD) fetch_state_r <= F_A_DATA;
-                    if (!a_cmd_tx_r && (a_cmd_row_r < f_mv_w)) begin
+                    if (!a_cmd_tx_r && (a_cmd_row_r < f_mv_r)) begin
                         a_cmd_tx_r <= 1; mm2s_cmd_tvalid <= 1; mm2s_cmd_tdata <= mk_cmd(f_addr_a_cur_r, {13'b0, a_btt_w});
                     end
                     if (a_cmd_tx_r && mm2s_cmd_tready) begin
@@ -647,8 +912,10 @@ module l2_tiling_agu #(
                     if (mm2s_tvalid) begin
                         if (mm2s_tlast) begin
                             a_beat_cnt_r <= 0;
-                            if (a_recv_row_r == f_mv_w - 9'd1) begin
+                            if (a_recv_row_r == f_mv_m1_r) begin
                                 mm2s_cmd_tvalid <= 0; b_cmd_row_r <= 0; b_recv_row_r <= 0; b_beat_cnt_r <= 0; b_cmd_tx_r <= 0;
+                                b_s_cmd_ni_r <= 0; b_s_recv_ni_r <= 0; b_s_recv_k_r <= 0;
+                                f_sb_cur_off_r <= f_sb_ngoff_r + f_sb_koff_r;
                                 fetch_state_r <= F_B_CMD;
                             end else a_recv_row_r <= a_recv_row_r + 1;
                         end else a_beat_cnt_r <= a_beat_cnt_r + 1;
@@ -656,35 +923,90 @@ module l2_tiling_agu #(
                 end
                 F_B_CMD, F_B_DATA: begin
                     if (fetch_state_r == F_B_CMD) fetch_state_r <= F_B_DATA;
-                    if (!b_cmd_tx_r && (b_cmd_row_r < f_kv_w)) begin
-                        b_cmd_tx_r <= 1; mm2s_cmd_tvalid <= 1; mm2s_cmd_tdata <= mk_cmd(f_addr_b_cur_r, {13'b0, b_btt_w});
-                    end
-                    if (b_cmd_tx_r && mm2s_cmd_tready) begin
-                        mm2s_cmd_tvalid <= 0; b_cmd_tx_r <= 0; b_cmd_row_r <= b_cmd_row_r + 1; f_addr_b_cur_r <= f_addr_b_cur_r + cfg_ldb_i;
-                    end
-                    if (mm2s_tvalid) begin
-                        if (mm2s_tlast) begin
-                            b_beat_cnt_r <= 0;
-                            if (b_recv_row_r == f_kv_w - 9'd1) begin
-                                mm2s_cmd_tvalid <= 0; buf_ready_r[fetch_sel_r] <= 1;
-                                if (f_k_blk_cnt_r < k_blk_last_w) begin
-                                    f_k_blk_cnt_r <= f_k_blk_cnt_r + 1;
-                                    f_addr_a_mk_r <= f_addr_a_mk_r + K_BLK_ADDR; f_addr_a_cur_r <= f_addr_a_mk_r + K_BLK_ADDR;
-                                    f_addr_b_kn_r <= f_addr_b_kn_r + r_b_kblk_step_w; f_addr_b_cur_r <= f_addr_b_kn_r + r_b_kblk_step_w;
-                                    fetch_sel_r <= !fetch_sel_r; fetch_state_r <= F_WAIT_SLOT;
-                                end else if (f_n_blk_cnt_r < n_blk_last_w) begin
-                                    f_k_blk_cnt_r <= 0; f_n_blk_cnt_r <= f_n_blk_cnt_r + 1;
-                                    f_addr_b_nblk_r <= f_addr_b_nblk_r + N_BLK_ADDR; f_addr_b_kn_r <= f_addr_b_nblk_r + N_BLK_ADDR; f_addr_b_cur_r <= f_addr_b_nblk_r + N_BLK_ADDR;
-                                    f_addr_a_mk_r <= f_addr_a_mblk_r; f_addr_a_cur_r <= f_addr_a_mblk_r;
-                                    fetch_sel_r <= !fetch_sel_r; fetch_state_r <= F_WAIT_SLOT;
-                                end else if (f_m_blk_cnt_r < m_blk_last_w) begin
-                                    f_k_blk_cnt_r <= 0; f_n_blk_cnt_r <= 0; f_m_blk_cnt_r <= f_m_blk_cnt_r + 1;
-                                    f_addr_a_mblk_r <= f_addr_a_mblk_r + r_a_mblk_step_w; f_addr_a_mk_r <= f_addr_a_mblk_r + r_a_mblk_step_w; f_addr_a_cur_r <= f_addr_a_mblk_r + r_a_mblk_step_w;
-                                    f_addr_b_nblk_r <= cfg_base_b_i; f_addr_b_kn_r <= cfg_base_b_i; f_addr_b_cur_r <= cfg_base_b_i;
-                                    fetch_sel_r <= !fetch_sel_r; fetch_state_r <= F_WAIT_SLOT;
-                                end else fetch_state_r <= F_DONE;
-                            end else b_recv_row_r <= b_recv_row_r + 1;
-                        end else b_beat_cnt_r <= b_beat_cnt_r + 1;
+                    if (cfg_b_striped_i) begin
+                        // Level 2: doc 1..16 dai doc 16-cot (4 KB/dai = 256 beat) tu B0..B3
+                        if (!b_cmd_tx_r && (b_s_cmd_ni_r < b_beats_p1_r)) begin
+                            b_cmd_tx_r      <= 1'b1;
+                            mm2s_cmd_tvalid <= 1'b1;
+                            mm2s_cmd_tdata  <= mk_cmd(sb_cmd_addr_w, {10'd0, sb_strip_btt_w});
+                        end
+                        if (b_cmd_tx_r && mm2s_cmd_tready) begin
+                            mm2s_cmd_tvalid <= 1'b0;
+                            b_cmd_tx_r      <= 1'b0;
+                            b_s_cmd_ni_r    <= b_s_cmd_ni_r + 5'd1;
+                            if (b_s_cmd_ni_r[1:0] == 2'd3)
+                                f_sb_cur_off_r <= f_sb_cur_off_r + r_k_strip_bytes_r;
+                        end
+                        if (mm2s_tvalid) begin
+                            if (mm2s_tlast) begin
+                                b_s_recv_k_r <= 8'd0;
+                                if (b_s_recv_ni_r == b_beats_m1_p1_r) begin
+                                    mm2s_cmd_tvalid <= 1'b0; buf_ready_r[fetch_sel_r] <= 1'b1;
+                                    if (f_k_has_next_r) begin
+                                        f_k_blk_cnt_r <= f_k_blk_cnt_r + 1;
+                                        f_addr_a_mk_r <= f_addr_a_mk_r + K_BLK_ADDR; f_addr_a_cur_r <= f_addr_a_mk_r + K_BLK_ADDR;
+                                        f_sb_koff_r   <= f_sb_koff_r + 32'd4096;
+                                        fetch_sel_r   <= !fetch_sel_r; fetch_state_r <= F_WAIT_SLOT;
+                                    end else if (f_n_has_next_r) begin
+                                        f_k_blk_cnt_r <= 0; f_n_blk_cnt_r <= f_n_blk_cnt_r + 1;
+                                        f_sb_koff_r   <= 0;
+                                        f_sb_ngoff_r  <= f_sb_ngoff_r + (r_k_strip_bytes_r << 2);
+                                        f_addr_a_mk_r <= f_addr_a_mblk_r; f_addr_a_cur_r <= f_addr_a_mblk_r;
+                                        fetch_sel_r   <= !fetch_sel_r; fetch_state_r <= F_WAIT_SLOT;
+                                    end else if (f_m_has_next_r) begin
+                                        f_k_blk_cnt_r <= 0; f_n_blk_cnt_r <= 0; f_m_blk_cnt_r <= f_m_blk_cnt_r + 1;
+                                        f_addr_a_mblk_r <= f_addr_a_mblk_r + r_a_mblk_step_w; f_addr_a_mk_r <= f_addr_a_mblk_r + r_a_mblk_step_w; f_addr_a_cur_r <= f_addr_a_mblk_r + r_a_mblk_step_w;
+                                        f_sb_koff_r   <= 0; f_sb_ngoff_r <= 0;
+                                        fetch_sel_r   <= !fetch_sel_r; fetch_state_r <= F_WAIT_SLOT;
+                                    end else fetch_state_r <= F_DONE;
+                                end else b_s_recv_ni_r <= b_s_recv_ni_r + 4'd1;
+                            end else b_s_recv_k_r <= b_s_recv_k_r + 8'd1;
+                        end
+                    end else begin
+                        if (!b_cmd_tx_r && (b_cmd_row_r < f_kv_r)) begin
+                            b_cmd_tx_r <= 1; mm2s_cmd_tvalid <= 1;
+                            mm2s_cmd_tdata <= cfg_b_packed_i
+                                            ? mk_cmd(f_addr_b_cur_r, {6'b0, b_blk_btt_r})
+                                            : mk_cmd(f_addr_b_cur_r, {13'b0, b_btt_w});
+                        end
+                        if (b_cmd_tx_r && mm2s_cmd_tready) begin
+                            mm2s_cmd_tvalid <= 0; b_cmd_tx_r <= 0;
+                            if (cfg_b_packed_i) begin
+                                b_cmd_row_r    <= f_kv_r;
+                                f_addr_b_cur_r <= f_addr_b_cur_r + {15'b0, b_blk_btt_r};
+                            end else begin
+                                b_cmd_row_r    <= b_cmd_row_r + 1;
+                                f_addr_b_cur_r <= f_addr_b_cur_r + cfg_ldb_i;
+                            end
+                        end
+                        if (mm2s_tvalid) begin
+                            if (b_row_end_w) begin
+                                b_beat_cnt_r <= 0;
+                                if (b_recv_row_r == f_kv_m1_r) begin
+                                    mm2s_cmd_tvalid <= 0; buf_ready_r[fetch_sel_r] <= 1;
+                                    if (f_k_has_next_r) begin
+                                        f_k_blk_cnt_r <= f_k_blk_cnt_r + 1;
+                                        f_addr_a_mk_r <= f_addr_a_mk_r + K_BLK_ADDR; f_addr_a_cur_r <= f_addr_a_mk_r + K_BLK_ADDR;
+                                        if (!cfg_b_packed_i) begin
+                                            f_addr_b_kn_r <= f_addr_b_kn_r + r_b_kblk_step_w; f_addr_b_cur_r <= f_addr_b_kn_r + r_b_kblk_step_w;
+                                        end
+                                        fetch_sel_r <= !fetch_sel_r; fetch_state_r <= F_WAIT_SLOT;
+                                    end else if (f_n_has_next_r) begin
+                                        f_k_blk_cnt_r <= 0; f_n_blk_cnt_r <= f_n_blk_cnt_r + 1;
+                                        if (!cfg_b_packed_i) begin
+                                            f_addr_b_nblk_r <= f_addr_b_nblk_r + N_BLK_ADDR; f_addr_b_kn_r <= f_addr_b_nblk_r + N_BLK_ADDR; f_addr_b_cur_r <= f_addr_b_nblk_r + N_BLK_ADDR;
+                                        end
+                                        f_addr_a_mk_r <= f_addr_a_mblk_r; f_addr_a_cur_r <= f_addr_a_mblk_r;
+                                        fetch_sel_r <= !fetch_sel_r; fetch_state_r <= F_WAIT_SLOT;
+                                    end else if (f_m_has_next_r) begin
+                                        f_k_blk_cnt_r <= 0; f_n_blk_cnt_r <= 0; f_m_blk_cnt_r <= f_m_blk_cnt_r + 1;
+                                        f_addr_a_mblk_r <= f_addr_a_mblk_r + r_a_mblk_step_w; f_addr_a_mk_r <= f_addr_a_mblk_r + r_a_mblk_step_w; f_addr_a_cur_r <= f_addr_a_mblk_r + r_a_mblk_step_w;
+                                        f_addr_b_nblk_r <= cfg_base_b_i; f_addr_b_kn_r <= cfg_base_b_i; f_addr_b_cur_r <= cfg_base_b_i;
+                                        fetch_sel_r <= !fetch_sel_r; fetch_state_r <= F_WAIT_SLOT;
+                                    end else fetch_state_r <= F_DONE;
+                                end else b_recv_row_r <= b_recv_row_r + 1;
+                            end else b_beat_cnt_r <= b_beat_cnt_r + 1;
+                        end
                     end
                 end
                 F_P_CMD: begin
@@ -711,6 +1033,8 @@ module l2_tiling_agu #(
                         f_m_blk_cnt_r <= 0; f_n_blk_cnt_r <= 0; f_k_blk_cnt_r <= 0;
                         f_addr_a_mblk_r <= cfg_base_a_i; f_addr_a_mk_r <= cfg_base_a_i; f_addr_a_cur_r <= cfg_base_a_i;
                         f_addr_b_nblk_r <= cfg_base_b_i; f_addr_b_kn_r <= cfg_base_b_i; f_addr_b_cur_r <= cfg_base_b_i;
+                        r_k_strip_bytes_r <= {{(ADDR_W-DIM_W){1'b0}}, cfg_k_total_i} << 4;
+                        f_sb_ngoff_r <= 0; f_sb_koff_r <= 0; f_sb_cur_off_r <= 0;
                         fetch_sel_r <= 0; buf_ready_r[0] <= 0; buf_ready_r[1] <= 0; p_ack_r <= 1'b0;
                         fetch_state_r <= F_WAIT_SLOT;
                     end else if (p_req_r && !p_ack_r) begin
@@ -732,8 +1056,8 @@ module l2_tiling_agu #(
                     // cho GBUF slot day (fetch da nap xong K-block nay)
                     if (buf_ready_r[g_sel_r]) begin
                         g_mi_last_r <= g_mi_last_w; g_ni_last_r <= g_ni_last_w;
-                        g_flen_m1_r <= g_flen_w[7:0] - 8'd1;
-                        g_kv_r      <= g_kv_w;
+                        g_flen_m1_r <= (g_k_blk_r == k_blk_last_p1_r) ? g_flen_tail_m1_r : 8'd255;
+                        g_kv_r      <= (g_k_blk_r == k_blk_last_p1_r) ? kv_tail_p1_r     : K_BLK[8:0];
                         g_state_r   <= G_RUN;
                     end
                 end
@@ -743,11 +1067,11 @@ module l2_tiling_agu #(
                 G_FIN: begin
                     // da doc xong GBUF slot nay -> nha ngay cho fetch, doi slot, sang K-block/block ke
                     buf_ready_r[g_sel_r] <= 0; g_sel_r <= !g_sel_r;
-                    if (g_k_blk_r < k_blk_last_w) begin
+                    if (g_k_blk_r < k_blk_last_p1_r) begin
                         g_k_blk_r <= g_k_blk_r + 1; g_state_r <= G_WAIT;
-                    end else if (g_n_blk_r < n_blk_last_w) begin
+                    end else if (g_n_blk_r < n_blk_last_r) begin
                         g_k_blk_r <= 0; g_n_blk_r <= g_n_blk_r + 1; g_state_r <= G_WAIT;
-                    end else if (g_m_blk_r < m_blk_last_w) begin
+                    end else if (g_m_blk_r < m_blk_last_r) begin
                         g_k_blk_r <= 0; g_n_blk_r <= 0; g_m_blk_r <= g_m_blk_r + 1; g_state_r <= G_WAIT;
                     end else g_state_r <= G_END;
                 end
@@ -764,17 +1088,24 @@ module l2_tiling_agu #(
                             c_addr_c_mblk_r   <= cfg_base_c_i;   c_addr_c_tile_r   <= cfg_base_c_i;
                             c_addr_c32_mblk_r <= cfg_base_c32_i; c_addr_c32_tile_r <= cfg_base_c32_i;
                             mi_cnt_r <= 0; ni_cnt_r <= 0; recv_row_r <= 0;
-                            // nch cua K-block dau tien (= K-block cuoi neu chi co 1 block)
-                            c_nch_r <= (k_blk_last_w == 0) ? nch_tail_w : nch_full_w;
-                            s2mm_sts_expected_r <= 0; s2mm_sts_received_r <= 0;
-                            // yeu cau nap bang tham so ngay neu K-block dau cung la K-block cuoi
-                            p_req_r <= (out_int8_w && (k_blk_last_w == 0));
-                            compute_state_r <= C_RECV;
+                            s2mm_sts_expected_r <= 0; s2mm_sts_received_r <= 0; s2mm_dma_err_r <= 1'b0;
+                            // 2-cycle pipeline warmup (hidden behind DMA fetch A): guarantees nch_full_r/nch_tail_r valid
+                            compute_state_r <= C_INIT;
                         end else begin
                             // Cấu hình sai: không chạy, báo lỗi
                             err_o <= 1'b1; done_o <= 1'b1;
                         end
                     end
+                end
+                C_INIT: begin
+                    // Stage 1 done: k_blk_last_p1_r, kv_tail_p1_r, kd_p1_r, kd_sh_p1_r valid; next cycle nch_*_r valid
+                    p_req_r <= (out_int8_w && (k_blk_last_p1_r == {DIM_W{1'b0}}));
+                    compute_state_r <= C_INIT2;
+                end
+                C_INIT2: begin
+                    // Stage 2 done: nch_full_r & nch_tail_r valid -> latch c_nch_r with zero combinational depth
+                    c_nch_r <= (k_blk_last_p1_r == {DIM_W{1'b0}}) ? nch_tail_r : nch_full_r;
+                    compute_state_r <= C_RECV;
                 end
                 C_RECV: begin
                     if (core_c32_tvalid_w) begin
@@ -795,19 +1126,25 @@ module l2_tiling_agu #(
                 end
                 C_BLKEND: begin
                     mi_cnt_r <= 0; ni_cnt_r <= 0; recv_row_r <= 0;
-                    if (c_k_blk_cnt_r < k_blk_last_w) begin
-                        c_k_blk_cnt_r <= c_k_blk_cnt_r + 1;
-                        // vao K-block cuoi cua output block -> yeu cau nap bang tham so (che latency)
-                        if (out_int8_w && ((c_k_blk_cnt_r + 1'b1) == k_blk_last_w)) p_req_r <= 1'b1;
-                        compute_state_r <= C_RECV;
-                    end else begin
-                        // Khởi tạo pha drain
-                        iss_row_r <= 0; iss_ni_r <= 0; iss_done_r <= 1'b0;
-                        wr_row_r  <= 0; wr_ni_r  <= 0; w_state_r <= W_IDLE;
-                        r_addr_c_drow_r   <= c_addr_c_tile_r;
-                        r_addr_c32_drow_r <= c_addr_c32_tile_r;
-                        wc_row_r <= 0; wc_addr_r <= c_addr_c_tile_r; wc_done_r <= 1'b0; wd_done_r <= 1'b0; wc_acc_r <= 0; wr_start_r <= 0;
-                        compute_state_r <= out_int8_w ? C_PWAIT : C_DRAIN;
+                    // Chờ 2 tầng writeback URAM (OREG READ_LATENCY_B=2) ghi xong hẳn trước khi chuyển K-block/DRAIN
+                    if (!c_valid_d1_r && !c_valid_d2_r) begin
+                        if (c_k_blk_cnt_r < k_blk_last_p1_r) begin
+                            c_k_blk_cnt_r <= c_k_blk_cnt_r + 1;
+                            // vao K-block cuoi cua output block -> yeu cau nap bang tham so (che latency)
+                            if (out_int8_w && ((c_k_blk_cnt_r + 1'b1) == k_blk_last_p1_r)) p_req_r <= 1'b1;
+                            compute_state_r <= C_RECV;
+                        end else begin
+                            // Khởi tạo pha drain + chot kich thuoc block (Level 3A P4)
+                            iss_row_r <= 0; iss_ni_r <= 0; iss_done_r <= 1'b0;
+                            wr_row_r  <= 0; wr_ni_r  <= 0; w_state_r <= W_IDLE;
+                            d_mv_m1_r <= c_mv_m1_w[7:0];
+                            d_nv_r    <= c_nv_w;
+                            d_ni_last_r <= ni_last_w;
+                            r_addr_c_drow_r   <= c_addr_c_tile_r;
+                            r_addr_c32_drow_r <= c_addr_c32_tile_r;
+                            wc_row_r <= 0; wc_addr_r <= c_addr_c_tile_r; wc_done_r <= 1'b0; wd_done_r <= 1'b0; wc_acc_r <= 0; wr_start_r <= 0;
+                            compute_state_r <= out_int8_w ? C_PWAIT : C_DRAIN;
+                        end
                     end
                 end
                 C_PWAIT: begin
@@ -818,13 +1155,15 @@ module l2_tiling_agu #(
                 end
                 C_DRAIN: begin
                     // ---------------- PRODUCER ----------------
-                    // Chu kỳ t: phát địa chỉ đọc C_ACCUM; t+1: dữ liệu hợp lệ -> requant + raw_fifo
+                    // Chu kỳ t: phát địa chỉ đọc C_ACCUM; t+1: dữ liệu hợp lệ -> requant (+1 FF P1) + raw_fifo
                     if (iss_fire_w) begin
-                        iss_v_d1_r  <= 1'b1;
-                        iss_ni_d1_r <= iss_ni_r;
-                        if (iss_ni_r < ni_last_w) begin
+                        iss_v_d1_r   <= 1'b1;
+                        iss_ni_d1_r  <= iss_ni_r;
+                        iss_row_d1_r <= iss_row_r;
+                        iss_mb0_d1_r <= (c_m_blk_cnt_r == {DIM_W{1'b0}});
+                        if (iss_ni_r < d_ni_last_r) begin
                             iss_ni_r <= iss_ni_r + 1;
-                        end else if ({1'b0, iss_row_r} != c_mv_w - 9'd1) begin
+                        end else if (iss_row_r != d_mv_m1_r) begin
                             iss_ni_r <= 0; iss_row_r <= iss_row_r + 1;
                         end else begin
                             iss_done_r <= 1'b1;
@@ -838,10 +1177,10 @@ module l2_tiling_agu #(
                             s2mm_cmd_tvalid <= 1'b0; wc_acc_r <= wc_acc_r + 10'd1;
                         end else if (!s2mm_cmd_tvalid && !wc_done_r) begin
                             s2mm_cmd_tvalid <= 1'b1;
-                            s2mm_cmd_tdata  <= mk_cmd(wc_addr_r, {14'b0, c_nv_w});
+                            s2mm_cmd_tdata  <= mk_cmd(wc_addr_r, {14'b0, d_nv_r});
                             s2mm_sts_expected_r <= s2mm_sts_expected_r + 32'd1;
                             wc_addr_r <= wc_addr_r + cfg_ldc_i;
-                            if ({1'b0, wc_row_r} == {1'b0, c_mv_w} - 10'd1) wc_done_r <= 1'b1;
+                            if (wc_row_r[7:0] == d_mv_m1_r) wc_done_r <= 1'b1;
                             else wc_row_r <= wc_row_r + 9'd1;
                         end
                         // (b) tien trinh DU LIEU: stream cac segment 16 byte, tlast o segment cuoi moi hang
@@ -849,13 +1188,13 @@ module l2_tiling_agu #(
                             s2mm_tvalid  <= 1'b1;
                             s2mm_tdata   <= i8_head_w;
                             s2mm_tkeep_r <= (nt_w == 5'd16) ? 16'hFFFF : ((16'h0001 << nt_w) - 16'h0001);
-                            s2mm_tlast   <= (wr_ni_r == ni_last_w);
+                            s2mm_tlast   <= (wr_ni_r == d_ni_last_r);
                             if (wr_ni_r == 4'd0) wr_start_r <= wr_start_r + 10'd1;
-                            if (wr_ni_r < ni_last_w) wr_ni_r <= wr_ni_r + 1;
+                            if (wr_ni_r < d_ni_last_r) wr_ni_r <= wr_ni_r + 1;
                             else begin
                                 wr_ni_r <= 0;
-                                if ({1'b0, wr_row_r} == {1'b0, c_mv_w} - 10'd1) wd_done_r <= 1'b1;
-                                else wr_row_r <= wr_row_r + 9'd1;
+                                if (wr_row_r == d_mv_m1_r) wd_done_r <= 1'b1;
+                                else wr_row_r <= wr_row_r + 8'd1;
                             end
                         end else if (s2mm_tvalid && s2mm_tready) begin
                             s2mm_tvalid <= 1'b0; s2mm_tlast <= 1'b0;
@@ -920,9 +1259,9 @@ module l2_tiling_agu #(
                         // ---- lấy hàng khỏi FIFO (pop_w) và tiến con trỏ writer ----
                         W_ADV: begin
                             w_state_r <= W_IDLE;
-                            if (wr_ni_r < ni_last_w) begin
+                            if (wr_ni_r < d_ni_last_r) begin
                                 wr_ni_r <= wr_ni_r + 1;
-                            end else if ({1'b0, wr_row_r} != c_mv_w - 9'd1) begin
+                            end else if (wr_row_r != d_mv_m1_r) begin
                                 wr_ni_r <= 0; wr_row_r <= wr_row_r + 1;
                                 r_addr_c_drow_r   <= r_addr_c_drow_r   + cfg_ldc_i;
                                 r_addr_c32_drow_r <= r_addr_c32_drow_r + cfg_ldc32_i;
@@ -938,14 +1277,14 @@ module l2_tiling_agu #(
                     mi_cnt_r <= 0; ni_cnt_r <= 0; recv_row_r <= 0;
                     // (c_nch_r da duoc dat = nch cua K-block 0 khi nhan tile cuoi cua K-block cuoi)
                     // chi yeu cau bang tham so khi con output block ke tiep (tranh nap thua o cuoi lenh)
-                    if (out_int8_w && (k_blk_last_w == 0) &&
-                        ((c_n_blk_cnt_r < n_blk_last_w) || (c_m_blk_cnt_r < m_blk_last_w))) p_req_r <= 1'b1;
-                    if (c_n_blk_cnt_r < n_blk_last_w) begin
+                    if (out_int8_w && (k_blk_last_p1_r == 0) &&
+                        ((c_n_blk_cnt_r < n_blk_last_r) || (c_m_blk_cnt_r < m_blk_last_r))) p_req_r <= 1'b1;
+                    if (c_n_blk_cnt_r < n_blk_last_r) begin
                         c_n_blk_cnt_r <= c_n_blk_cnt_r + 1;
                         c_addr_c_tile_r   <= c_addr_c_tile_r   + N_BLK_ADDR;
                         c_addr_c32_tile_r <= c_addr_c32_tile_r + (N_BLK_ADDR << 2);
                         compute_state_r <= C_RECV;
-                    end else if (c_m_blk_cnt_r < m_blk_last_w) begin
+                    end else if (c_m_blk_cnt_r < m_blk_last_r) begin
                         c_m_blk_cnt_r <= c_m_blk_cnt_r + 1; c_n_blk_cnt_r <= 0;
                         c_addr_c_mblk_r   <= c_addr_c_mblk_r   + r_c_mblk_step_w;
                         c_addr_c_tile_r   <= c_addr_c_mblk_r   + r_c_mblk_step_w;
@@ -962,6 +1301,7 @@ module l2_tiling_agu #(
                     end
                 end
                 C_DONE_ST: begin
+                    if (s2mm_dma_err_r) err_o <= 1'b1;
                     done_o <= 1; busy_o <= 0; compute_state_r <= C_IDLE;
                 end
                 default: compute_state_r <= C_IDLE;
@@ -970,3 +1310,4 @@ module l2_tiling_agu #(
     end
 
 endmodule
+`default_nettype wire

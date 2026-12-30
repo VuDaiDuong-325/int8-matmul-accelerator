@@ -1,4 +1,5 @@
 `timescale 1ns / 1ps
+`default_nettype none
 //////////////////////////////////////////////////////////////////////////////////
 // Company: 
 // Engineer: 
@@ -66,3 +67,4 @@ module skew_network #(
     endgenerate
 
 endmodule
+`default_nettype wire

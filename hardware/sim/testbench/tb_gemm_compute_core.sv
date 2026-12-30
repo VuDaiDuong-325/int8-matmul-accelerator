@@ -34,6 +34,7 @@ module tb_gemm_compute_core;
     logic                      m_axis_c32_tready_i;
     wire                       m_axis_c32_tlast_o;
     wire                       m_axis_c32_tuser_o;
+    wire                       core_run_o;
 
     // Khởi tạo DUT
     gemm_compute_core #(
@@ -58,7 +59,8 @@ module tb_gemm_compute_core;
         .m_axis_c32_tvalid_o(m_axis_c32_tvalid_o),
         .m_axis_c32_tready_i(m_axis_c32_tready_i),
         .m_axis_c32_tlast_o (m_axis_c32_tlast_o),
-        .m_axis_c32_tuser_o (m_axis_c32_tuser_o)
+        .m_axis_c32_tuser_o (m_axis_c32_tuser_o),
+        .core_run_o         (core_run_o)
     );
 
     // Tạo xung nhịp 200 MHz

@@ -1,4 +1,5 @@
 `timescale 1ns / 1ps
+`default_nettype none
 //////////////////////////////////////////////////////////////////////////////////
 // Module Name: output_serializer
 // Fix: Delay fifo_wr_en by 1 cycle to prevent duplicate Row 15
@@ -66,3 +67,4 @@ module output_serializer #(
         end
     end
 endmodule
+`default_nettype wire

@@ -1,4 +1,5 @@
 `timescale 1ns / 1ps
+`default_nettype none
 //////////////////////////////////////////////////////////////////////////////////
 // Company: 
 // Engineer: 
@@ -20,17 +21,17 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 module pe_wrapper(
-    input                       CLK_i,
-    input                       RST_i,
+    input  wire                 CLK_i,
+    input  wire                 RST_i,
     
     // Giao tiếp theo chiều ngang (Act & Control)
-    input                       valid_i,
-    input                       clear_acc_i,
-    input                       last_mac_i,
-    input signed        [7:0]   act_i,
+    input  wire                 valid_i,
+    input  wire                 clear_acc_i,
+    input  wire                 last_mac_i,
+    input  wire signed  [7:0]   act_i,
     
     // Giao tiếp theo chiều dọc (Weight)
-    input signed        [7:0]   weight_i,
+    input  wire signed  [7:0]   weight_i,
     
     // Đẩy dữ liệu đi tiếp (Forwarding)
     output reg signed   [7:0]   weight_o,
@@ -42,8 +43,8 @@ module pe_wrapper(
     // ----------------------------------------------------
     // [NEW] CỔNG DÀNH CHO CHẾ ĐỘ BĂNG CHUYỀN (SYSTOLIC DRAIN)
     // ----------------------------------------------------
-    input                       drain_en_i,       // Tín hiệu cho phép dịch dữ liệu
-    input signed        [31:0]  psum_top_i,    // Lấy kết quả từ PE hàng trên
+    input  wire                 drain_en_i,       // Tín hiệu cho phép dịch dữ liệu
+    input  wire signed  [31:0]  psum_top_i,    // Lấy kết quả từ PE hàng trên
     output wire signed  [31:0]  psum_down_o,  // Đẩy kết quả xuống PE hàng dưới
     output wire                 mac_valid_o   // Báo hiệu MAC đã tính xong
 );
@@ -94,3 +95,4 @@ module pe_wrapper(
         end
     end
 endmodule
+`default_nettype wire

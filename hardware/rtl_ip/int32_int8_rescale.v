@@ -1,4 +1,5 @@
 `timescale 1ns / 1ps
+`default_nettype none
 //==============================================================================
 // Module   : int32_int8_requant_pc
 // Project  : INT8 GEMM Accelerator - KV260 / LLM
@@ -35,9 +36,11 @@ module int32_int8_requant_pc #(
     input  wire [N*32-1:0]      mult_i,    // INT32 (signed)
     input  wire [N*8-1:0]       shift_i,   // [5:0] hop le, 0..62
     input  wire [N*32-1:0]      zp_i,      // INT32 (thuong -128..127)
+    input  wire                 sat_sym_i, // 0: clamp [-128,127] | 1: symmetric [-127,127] (P1.5)
 
     output reg                  out_valid_o,
-    output reg  [N*8-1:0]       out_data_o
+    output reg  [N*8-1:0]       out_data_o,
+    output reg  [N-1:0]         out_sat_o  // 1 bit/lane: 1 neu lan do bi bao hoa
 );
     localparam L = 7;
     reg [L-1:0] v_pipe_r;
@@ -107,9 +110,17 @@ module int32_int8_requant_pc #(
         if (!RST_i) begin
             v_pipe_r    <= {L{1'b0}};
             out_valid_o <= 1'b0;
+            out_sat_o   <= {N{1'b0}};
         end else begin
             v_pipe_r    <= {v_pipe_r[L-2:0], in_valid_i};
             out_valid_o <= v_pipe_r[L-2];
+            if (v_pipe_r[L-2]) begin
+                for (i = 0; i < N; i = i + 1) begin
+                    out_sat_o[i] <= (y6_r[i] > 67'sd127) ||
+                                    (sat_sym_i ? (y6_r[i] < -67'sd127) : (y6_r[i] < -67'sd128));
+                end
+            end
         end
     end
 endmodule
+`default_nettype wire

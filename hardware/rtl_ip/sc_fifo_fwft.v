@@ -1,4 +1,5 @@
 `timescale 1ns / 1ps
+`default_nettype none
 //////////////////////////////////////////////////////////////////////////////////
 // Company: 
 // Engineer: 
@@ -20,8 +21,9 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 module sc_fifo_fwft #(
-    parameter DATA_WIDTH = 32,  
-    parameter DEPTH      = 1024  
+    parameter DATA_WIDTH  = 32,
+    parameter DEPTH       = 1024,
+    parameter MEMORY_TYPE = "block"
 )(
     input  wire                  CLK_i,
     input  wire                  RST_i,
@@ -34,9 +36,9 @@ module sc_fifo_fwft #(
 );
     wire rst_high_w = ~RST_i;
 
-    // Gọi Hard IP FIFO của Xilinx (0 FF, 100% BRAM)
+    // Gọi Hard IP FIFO của Xilinx (BRAM hoặc URAM tùy MEMORY_TYPE)
     xpm_fifo_sync #(
-        .FIFO_MEMORY_TYPE    ("block"),    // Ép sử dụng Block RAM
+        .FIFO_MEMORY_TYPE    (MEMORY_TYPE), // "block" hoặc "ultra"
         .READ_MODE           ("fwft"),     // Chế độ First-Word Fall-Through (Độ trễ = 0)
         .FIFO_WRITE_DEPTH    (DEPTH),
         .WRITE_DATA_WIDTH    (DATA_WIDTH),
@@ -55,3 +57,4 @@ module sc_fifo_fwft #(
         .injectdbiterr   (1'b0), .injectsbiterr   (1'b0), .sleep           (1'b0)
     );
 endmodule
+`default_nettype wire

@@ -1,4 +1,5 @@
 `timescale 1ns / 1ps
+`default_nettype none
 //////////////////////////////////////////////////////////////////////////////////
 // Company: 
 // Engineer: 
@@ -47,3 +48,4 @@ module shift_register_delay #(
         end
     endgenerate
 endmodule
+`default_nettype wire

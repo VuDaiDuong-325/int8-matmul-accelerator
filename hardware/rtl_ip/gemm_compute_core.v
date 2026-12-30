@@ -1,4 +1,5 @@
 `timescale 1ns / 1ps
+`default_nettype none
 //////////////////////////////////////////////////////////////////////////////////
 // Company: 
 // Engineer: 
@@ -51,7 +52,8 @@ module gemm_compute_core #(
     output wire                      m_axis_c32_tvalid_o,
     input  wire                      m_axis_c32_tready_i,
     output wire                      m_axis_c32_tlast_o,   // 1 ở hàng cuối (hàng 15 trong thứ tự xuất)
-    output wire                      m_axis_c32_tuser_o    // 1 ở hàng đầu (SOF)
+    output wire                      m_axis_c32_tuser_o,   // 1 ở hàng đầu (SOF)
+    output wire                      core_run_o            // 1 khi systolic_dataflow_ctrl dang cap MAC beat
 );
  
     // =========================================================================
@@ -64,6 +66,7 @@ module gemm_compute_core #(
  
     wire [(N*DATA_WIDTH)-1:0] pre_skew_A_w, pre_skew_B_w;
     wire  pre_skew_valid_w, pre_skew_clear_w, pre_skew_last_w;
+    assign core_run_o = pre_skew_valid_w;
  
     wire [(N*DATA_WIDTH)-1:0] array_data_A_w, array_data_B_w;
     wire [N-1:0] array_valid_w, array_clear_w, array_last_mac_w;
@@ -178,7 +181,7 @@ module gemm_compute_core #(
     // 6. FIFO C
     // =========================================================================
     sc_fifo_fwft #(
-        .DATA_WIDTH(N*32), .DEPTH(FIFO_DEPTH)
+        .DATA_WIDTH(N*32), .DEPTH(FIFO_DEPTH), .MEMORY_TYPE("ultra")
     ) u_sc_fifo_fwft_c (
         .CLK_i(CLK_i), .RST_i(RST_i),
         .wr_en_i(fifo_wr_en_w), .din_i(fifo_din_w), .full_o(fifo_full_w),
@@ -207,4 +210,5 @@ module gemm_compute_core #(
         .m_axis_tlast_o (m_axis_c32_tlast_o),
         .m_axis_tuser_o (m_axis_c32_tuser_o));
  
-endmodule
+endmodule
+`default_nettype wire

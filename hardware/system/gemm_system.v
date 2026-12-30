@@ -2,15 +2,15 @@
 //Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 //--------------------------------------------------------------------------------
 //Tool Version: Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
-//Date        : Sun Nov  8 21:59:23 2026
-//Host        : VuDuong-32 running 64-bit major release  (build 9200)
+//Date        : Tue Dec 29 16:01:52 2026
+//Host        : Admin running 64-bit major release  (build 9200)
 //Command     : generate_target gemm_system.bd
 //Design      : gemm_system
 //Purpose     : IP block netlist
 //--------------------------------------------------------------------------------
 `timescale 1 ps / 1 ps
 
-(* CORE_GENERATION_INFO = "gemm_system,IP_Integrator,{x_ipVendor=xilinx.com,x_ipLibrary=BlockDiagram,x_ipName=gemm_system,x_ipVersion=1.00.a,x_ipLanguage=VERILOG,numBlks=10,numReposBlks=10,numNonXlnxBlks=0,numHierBlks=0,maxHierDepth=0,numSysgenBlks=0,numHlsBlks=0,numHdlrefBlks=2,numPkgbdBlks=0,bdsource=USER,da_clkrst_cnt=1,synth_mode=Hierarchical}" *) (* HW_HANDOFF = "gemm_system.hwdef" *) 
+(* CORE_GENERATION_INFO = "gemm_system,IP_Integrator,{x_ipVendor=xilinx.com,x_ipLibrary=BlockDiagram,x_ipName=gemm_system,x_ipVersion=1.00.a,x_ipLanguage=VERILOG,numBlks=17,numReposBlks=17,numNonXlnxBlks=0,numHierBlks=0,maxHierDepth=0,numSysgenBlks=0,numHlsBlks=0,numHdlrefBlks=2,numPkgbdBlks=0,bdsource=USER,synth_mode=Hierarchical}" *) (* HW_HANDOFF = "gemm_system.hwdef" *) 
 module gemm_system
    ();
 
@@ -54,11 +54,87 @@ module gemm_system
   wire axi_datamover_0_M_AXI_S2MM_WREADY;
   wire [15:0]axi_datamover_0_M_AXI_S2MM_WSTRB;
   wire axi_datamover_0_M_AXI_S2MM_WVALID;
-  wire [7:0]axi_smc_M00_AXI_ARADDR;
+  wire [127:0]axi_datamover_b0_M_AXIS_MM2S_TDATA;
+  wire axi_datamover_b0_M_AXIS_MM2S_TLAST;
+  wire axi_datamover_b0_M_AXIS_MM2S_TREADY;
+  wire axi_datamover_b0_M_AXIS_MM2S_TVALID;
+  wire [31:0]axi_datamover_b0_M_AXI_MM2S_ARADDR;
+  wire [1:0]axi_datamover_b0_M_AXI_MM2S_ARBURST;
+  wire [3:0]axi_datamover_b0_M_AXI_MM2S_ARCACHE;
+  wire [3:0]axi_datamover_b0_M_AXI_MM2S_ARID;
+  wire [7:0]axi_datamover_b0_M_AXI_MM2S_ARLEN;
+  wire [2:0]axi_datamover_b0_M_AXI_MM2S_ARPROT;
+  wire axi_datamover_b0_M_AXI_MM2S_ARREADY;
+  wire [2:0]axi_datamover_b0_M_AXI_MM2S_ARSIZE;
+  wire [3:0]axi_datamover_b0_M_AXI_MM2S_ARUSER;
+  wire axi_datamover_b0_M_AXI_MM2S_ARVALID;
+  wire [127:0]axi_datamover_b0_M_AXI_MM2S_RDATA;
+  wire axi_datamover_b0_M_AXI_MM2S_RLAST;
+  wire axi_datamover_b0_M_AXI_MM2S_RREADY;
+  wire [1:0]axi_datamover_b0_M_AXI_MM2S_RRESP;
+  wire axi_datamover_b0_M_AXI_MM2S_RVALID;
+  wire [127:0]axi_datamover_b1_M_AXIS_MM2S_TDATA;
+  wire axi_datamover_b1_M_AXIS_MM2S_TLAST;
+  wire axi_datamover_b1_M_AXIS_MM2S_TREADY;
+  wire axi_datamover_b1_M_AXIS_MM2S_TVALID;
+  wire [31:0]axi_datamover_b1_M_AXI_MM2S_ARADDR;
+  wire [1:0]axi_datamover_b1_M_AXI_MM2S_ARBURST;
+  wire [3:0]axi_datamover_b1_M_AXI_MM2S_ARCACHE;
+  wire [3:0]axi_datamover_b1_M_AXI_MM2S_ARID;
+  wire [7:0]axi_datamover_b1_M_AXI_MM2S_ARLEN;
+  wire [2:0]axi_datamover_b1_M_AXI_MM2S_ARPROT;
+  wire axi_datamover_b1_M_AXI_MM2S_ARREADY;
+  wire [2:0]axi_datamover_b1_M_AXI_MM2S_ARSIZE;
+  wire [3:0]axi_datamover_b1_M_AXI_MM2S_ARUSER;
+  wire axi_datamover_b1_M_AXI_MM2S_ARVALID;
+  wire [127:0]axi_datamover_b1_M_AXI_MM2S_RDATA;
+  wire axi_datamover_b1_M_AXI_MM2S_RLAST;
+  wire axi_datamover_b1_M_AXI_MM2S_RREADY;
+  wire [1:0]axi_datamover_b1_M_AXI_MM2S_RRESP;
+  wire axi_datamover_b1_M_AXI_MM2S_RVALID;
+  wire [127:0]axi_datamover_b2_M_AXIS_MM2S_TDATA;
+  wire axi_datamover_b2_M_AXIS_MM2S_TLAST;
+  wire axi_datamover_b2_M_AXIS_MM2S_TREADY;
+  wire axi_datamover_b2_M_AXIS_MM2S_TVALID;
+  wire [31:0]axi_datamover_b2_M_AXI_MM2S_ARADDR;
+  wire [1:0]axi_datamover_b2_M_AXI_MM2S_ARBURST;
+  wire [3:0]axi_datamover_b2_M_AXI_MM2S_ARCACHE;
+  wire [3:0]axi_datamover_b2_M_AXI_MM2S_ARID;
+  wire [7:0]axi_datamover_b2_M_AXI_MM2S_ARLEN;
+  wire [2:0]axi_datamover_b2_M_AXI_MM2S_ARPROT;
+  wire axi_datamover_b2_M_AXI_MM2S_ARREADY;
+  wire [2:0]axi_datamover_b2_M_AXI_MM2S_ARSIZE;
+  wire [3:0]axi_datamover_b2_M_AXI_MM2S_ARUSER;
+  wire axi_datamover_b2_M_AXI_MM2S_ARVALID;
+  wire [127:0]axi_datamover_b2_M_AXI_MM2S_RDATA;
+  wire axi_datamover_b2_M_AXI_MM2S_RLAST;
+  wire axi_datamover_b2_M_AXI_MM2S_RREADY;
+  wire [1:0]axi_datamover_b2_M_AXI_MM2S_RRESP;
+  wire axi_datamover_b2_M_AXI_MM2S_RVALID;
+  wire [127:0]axi_datamover_b3_M_AXIS_MM2S_TDATA;
+  wire axi_datamover_b3_M_AXIS_MM2S_TLAST;
+  wire axi_datamover_b3_M_AXIS_MM2S_TREADY;
+  wire axi_datamover_b3_M_AXIS_MM2S_TVALID;
+  wire [31:0]axi_datamover_b3_M_AXI_MM2S_ARADDR;
+  wire [1:0]axi_datamover_b3_M_AXI_MM2S_ARBURST;
+  wire [3:0]axi_datamover_b3_M_AXI_MM2S_ARCACHE;
+  wire [3:0]axi_datamover_b3_M_AXI_MM2S_ARID;
+  wire [7:0]axi_datamover_b3_M_AXI_MM2S_ARLEN;
+  wire [2:0]axi_datamover_b3_M_AXI_MM2S_ARPROT;
+  wire axi_datamover_b3_M_AXI_MM2S_ARREADY;
+  wire [2:0]axi_datamover_b3_M_AXI_MM2S_ARSIZE;
+  wire [3:0]axi_datamover_b3_M_AXI_MM2S_ARUSER;
+  wire axi_datamover_b3_M_AXI_MM2S_ARVALID;
+  wire [127:0]axi_datamover_b3_M_AXI_MM2S_RDATA;
+  wire axi_datamover_b3_M_AXI_MM2S_RLAST;
+  wire axi_datamover_b3_M_AXI_MM2S_RREADY;
+  wire [1:0]axi_datamover_b3_M_AXI_MM2S_RRESP;
+  wire axi_datamover_b3_M_AXI_MM2S_RVALID;
+  wire [11:0]axi_smc_M00_AXI_ARADDR;
   wire [2:0]axi_smc_M00_AXI_ARPROT;
   wire axi_smc_M00_AXI_ARREADY;
   wire axi_smc_M00_AXI_ARVALID;
-  wire [7:0]axi_smc_M00_AXI_AWADDR;
+  wire [11:0]axi_smc_M00_AXI_AWADDR;
   wire [2:0]axi_smc_M00_AXI_AWPROT;
   wire axi_smc_M00_AXI_AWREADY;
   wire axi_smc_M00_AXI_AWVALID;
@@ -75,11 +151,17 @@ module gemm_system
   wire axi_smc_M00_AXI_WVALID;
   wire clk_wiz_0_clk_out1;
   wire clk_wiz_0_locked;
+  wire gemm_l2_axi_lite_regs_0_cfg_b_packed_o;
+  wire gemm_l2_axi_lite_regs_0_cfg_b_striped_o;
   wire [31:0]gemm_l2_axi_lite_regs_0_cfg_base_a_o1;
+  wire [31:0]gemm_l2_axi_lite_regs_0_cfg_base_b1_o;
+  wire [31:0]gemm_l2_axi_lite_regs_0_cfg_base_b2_o;
+  wire [31:0]gemm_l2_axi_lite_regs_0_cfg_base_b3_o;
   wire [31:0]gemm_l2_axi_lite_regs_0_cfg_base_b_o1;
   wire [31:0]gemm_l2_axi_lite_regs_0_cfg_base_c32_o;
   wire [31:0]gemm_l2_axi_lite_regs_0_cfg_base_c_o1;
   wire [31:0]gemm_l2_axi_lite_regs_0_cfg_base_param_o;
+  wire gemm_l2_axi_lite_regs_0_cfg_gemv_mode_o;
   wire [19:0]gemm_l2_axi_lite_regs_0_cfg_k_dim_o1;
   wire [19:0]gemm_l2_axi_lite_regs_0_cfg_k_total_o1;
   wire [31:0]gemm_l2_axi_lite_regs_0_cfg_lda_o;
@@ -89,14 +171,32 @@ module gemm_system
   wire [19:0]gemm_l2_axi_lite_regs_0_cfg_m_total_o1;
   wire [19:0]gemm_l2_axi_lite_regs_0_cfg_n_total_o1;
   wire [1:0]gemm_l2_axi_lite_regs_0_cfg_out_mode_o;
+  wire gemm_l2_axi_lite_regs_0_cfg_sat_sym_o;
   wire gemm_l2_axi_lite_regs_0_irq;
   wire gemm_l2_axi_lite_regs_0_start_o1;
   wire gemm_top_l2_0_busy_o1;
   wire gemm_top_l2_0_done_o1;
   wire gemm_top_l2_0_err_o;
+  wire [71:0]gemm_top_l2_0_mm2s_b0_cmd_TDATA;
+  wire gemm_top_l2_0_mm2s_b0_cmd_TREADY;
+  wire gemm_top_l2_0_mm2s_b0_cmd_TVALID;
+  wire [71:0]gemm_top_l2_0_mm2s_b1_cmd_TDATA;
+  wire gemm_top_l2_0_mm2s_b1_cmd_TREADY;
+  wire gemm_top_l2_0_mm2s_b1_cmd_TVALID;
+  wire [71:0]gemm_top_l2_0_mm2s_b2_cmd_TDATA;
+  wire gemm_top_l2_0_mm2s_b2_cmd_TREADY;
+  wire gemm_top_l2_0_mm2s_b2_cmd_TVALID;
+  wire [71:0]gemm_top_l2_0_mm2s_b3_cmd_TDATA;
+  wire gemm_top_l2_0_mm2s_b3_cmd_TREADY;
+  wire gemm_top_l2_0_mm2s_b3_cmd_TVALID;
   wire [71:0]gemm_top_l2_0_mm2s_cmd_TDATA;
   wire gemm_top_l2_0_mm2s_cmd_TREADY;
   wire gemm_top_l2_0_mm2s_cmd_TVALID;
+  wire [31:0]gemm_top_l2_0_perf_cyc_busy_o;
+  wire [31:0]gemm_top_l2_0_perf_cyc_core_run_o;
+  wire [31:0]gemm_top_l2_0_perf_cyc_drain_o;
+  wire [31:0]gemm_top_l2_0_perf_cyc_fetch_b_o;
+  wire [31:0]gemm_top_l2_0_perf_cyc_wait_gbuf_o;
   wire [127:0]gemm_top_l2_0_s2mm_TDATA;
   wire [15:0]gemm_top_l2_0_s2mm_TKEEP;
   wire gemm_top_l2_0_s2mm_TLAST;
@@ -105,6 +205,9 @@ module gemm_system
   wire [71:0]gemm_top_l2_0_s2mm_cmd_TDATA;
   wire gemm_top_l2_0_s2mm_cmd_TREADY;
   wire gemm_top_l2_0_s2mm_cmd_TVALID;
+  wire [255:0]gemm_top_l2_0_sat_row_mask_o;
+  wire [31:0]gemm_top_l2_0_sat_status_o;
+  wire [0:0]rst_ps8_0_99M_interconnect_aresetn;
   wire [0:0]rst_ps8_0_99M_peripheral_aresetn;
   wire [48:0]smartconnect_0_M00_AXI_ARADDR;
   wire [1:0]smartconnect_0_M00_AXI_ARBURST;
@@ -117,30 +220,94 @@ module gemm_system
   wire [2:0]smartconnect_0_M00_AXI_ARSIZE;
   wire [3:0]smartconnect_0_M00_AXI_ARUSER;
   wire smartconnect_0_M00_AXI_ARVALID;
+  wire [48:0]smartconnect_0_M00_AXI_AWADDR;
+  wire [1:0]smartconnect_0_M00_AXI_AWBURST;
+  wire [3:0]smartconnect_0_M00_AXI_AWCACHE;
+  wire [7:0]smartconnect_0_M00_AXI_AWLEN;
+  wire [0:0]smartconnect_0_M00_AXI_AWLOCK;
+  wire [2:0]smartconnect_0_M00_AXI_AWPROT;
+  wire [3:0]smartconnect_0_M00_AXI_AWQOS;
+  wire smartconnect_0_M00_AXI_AWREADY;
+  wire [2:0]smartconnect_0_M00_AXI_AWSIZE;
+  wire [3:0]smartconnect_0_M00_AXI_AWUSER;
+  wire smartconnect_0_M00_AXI_AWVALID;
+  wire smartconnect_0_M00_AXI_BREADY;
+  wire [1:0]smartconnect_0_M00_AXI_BRESP;
+  wire smartconnect_0_M00_AXI_BVALID;
   wire [127:0]smartconnect_0_M00_AXI_RDATA;
   wire smartconnect_0_M00_AXI_RLAST;
   wire smartconnect_0_M00_AXI_RREADY;
   wire [1:0]smartconnect_0_M00_AXI_RRESP;
   wire smartconnect_0_M00_AXI_RVALID;
-  wire [48:0]smartconnect_1_M00_AXI_AWADDR;
-  wire [1:0]smartconnect_1_M00_AXI_AWBURST;
-  wire [3:0]smartconnect_1_M00_AXI_AWCACHE;
-  wire [7:0]smartconnect_1_M00_AXI_AWLEN;
-  wire [0:0]smartconnect_1_M00_AXI_AWLOCK;
-  wire [2:0]smartconnect_1_M00_AXI_AWPROT;
-  wire [3:0]smartconnect_1_M00_AXI_AWQOS;
-  wire smartconnect_1_M00_AXI_AWREADY;
-  wire [2:0]smartconnect_1_M00_AXI_AWSIZE;
-  wire [3:0]smartconnect_1_M00_AXI_AWUSER;
-  wire smartconnect_1_M00_AXI_AWVALID;
-  wire smartconnect_1_M00_AXI_BREADY;
-  wire [1:0]smartconnect_1_M00_AXI_BRESP;
-  wire smartconnect_1_M00_AXI_BVALID;
-  wire [127:0]smartconnect_1_M00_AXI_WDATA;
-  wire smartconnect_1_M00_AXI_WLAST;
-  wire smartconnect_1_M00_AXI_WREADY;
-  wire [15:0]smartconnect_1_M00_AXI_WSTRB;
-  wire smartconnect_1_M00_AXI_WVALID;
+  wire [127:0]smartconnect_0_M00_AXI_WDATA;
+  wire smartconnect_0_M00_AXI_WLAST;
+  wire smartconnect_0_M00_AXI_WREADY;
+  wire [15:0]smartconnect_0_M00_AXI_WSTRB;
+  wire smartconnect_0_M00_AXI_WVALID;
+  wire [48:0]smartconnect_b0_M00_AXI_ARADDR;
+  wire [1:0]smartconnect_b0_M00_AXI_ARBURST;
+  wire [3:0]smartconnect_b0_M00_AXI_ARCACHE;
+  wire [7:0]smartconnect_b0_M00_AXI_ARLEN;
+  wire [0:0]smartconnect_b0_M00_AXI_ARLOCK;
+  wire [2:0]smartconnect_b0_M00_AXI_ARPROT;
+  wire [3:0]smartconnect_b0_M00_AXI_ARQOS;
+  wire smartconnect_b0_M00_AXI_ARREADY;
+  wire [2:0]smartconnect_b0_M00_AXI_ARSIZE;
+  wire [3:0]smartconnect_b0_M00_AXI_ARUSER;
+  wire smartconnect_b0_M00_AXI_ARVALID;
+  wire [127:0]smartconnect_b0_M00_AXI_RDATA;
+  wire smartconnect_b0_M00_AXI_RLAST;
+  wire smartconnect_b0_M00_AXI_RREADY;
+  wire [1:0]smartconnect_b0_M00_AXI_RRESP;
+  wire smartconnect_b0_M00_AXI_RVALID;
+  wire [48:0]smartconnect_b1_M00_AXI_ARADDR;
+  wire [1:0]smartconnect_b1_M00_AXI_ARBURST;
+  wire [3:0]smartconnect_b1_M00_AXI_ARCACHE;
+  wire [7:0]smartconnect_b1_M00_AXI_ARLEN;
+  wire [0:0]smartconnect_b1_M00_AXI_ARLOCK;
+  wire [2:0]smartconnect_b1_M00_AXI_ARPROT;
+  wire [3:0]smartconnect_b1_M00_AXI_ARQOS;
+  wire smartconnect_b1_M00_AXI_ARREADY;
+  wire [2:0]smartconnect_b1_M00_AXI_ARSIZE;
+  wire [3:0]smartconnect_b1_M00_AXI_ARUSER;
+  wire smartconnect_b1_M00_AXI_ARVALID;
+  wire [127:0]smartconnect_b1_M00_AXI_RDATA;
+  wire smartconnect_b1_M00_AXI_RLAST;
+  wire smartconnect_b1_M00_AXI_RREADY;
+  wire [1:0]smartconnect_b1_M00_AXI_RRESP;
+  wire smartconnect_b1_M00_AXI_RVALID;
+  wire [48:0]smartconnect_b2_M00_AXI_ARADDR;
+  wire [1:0]smartconnect_b2_M00_AXI_ARBURST;
+  wire [3:0]smartconnect_b2_M00_AXI_ARCACHE;
+  wire [7:0]smartconnect_b2_M00_AXI_ARLEN;
+  wire [0:0]smartconnect_b2_M00_AXI_ARLOCK;
+  wire [2:0]smartconnect_b2_M00_AXI_ARPROT;
+  wire [3:0]smartconnect_b2_M00_AXI_ARQOS;
+  wire smartconnect_b2_M00_AXI_ARREADY;
+  wire [2:0]smartconnect_b2_M00_AXI_ARSIZE;
+  wire [3:0]smartconnect_b2_M00_AXI_ARUSER;
+  wire smartconnect_b2_M00_AXI_ARVALID;
+  wire [127:0]smartconnect_b2_M00_AXI_RDATA;
+  wire smartconnect_b2_M00_AXI_RLAST;
+  wire smartconnect_b2_M00_AXI_RREADY;
+  wire [1:0]smartconnect_b2_M00_AXI_RRESP;
+  wire smartconnect_b2_M00_AXI_RVALID;
+  wire [48:0]smartconnect_b3_M00_AXI_ARADDR;
+  wire [1:0]smartconnect_b3_M00_AXI_ARBURST;
+  wire [3:0]smartconnect_b3_M00_AXI_ARCACHE;
+  wire [7:0]smartconnect_b3_M00_AXI_ARLEN;
+  wire [0:0]smartconnect_b3_M00_AXI_ARLOCK;
+  wire [2:0]smartconnect_b3_M00_AXI_ARPROT;
+  wire [3:0]smartconnect_b3_M00_AXI_ARQOS;
+  wire smartconnect_b3_M00_AXI_ARREADY;
+  wire [2:0]smartconnect_b3_M00_AXI_ARSIZE;
+  wire [3:0]smartconnect_b3_M00_AXI_ARUSER;
+  wire smartconnect_b3_M00_AXI_ARVALID;
+  wire [127:0]smartconnect_b3_M00_AXI_RDATA;
+  wire smartconnect_b3_M00_AXI_RLAST;
+  wire smartconnect_b3_M00_AXI_RREADY;
+  wire [1:0]smartconnect_b3_M00_AXI_RRESP;
+  wire smartconnect_b3_M00_AXI_RVALID;
   wire [0:0]xlconcat_0_dout;
   wire [39:0]zynq_ultra_ps_e_0_M_AXI_HPM0_FPD_ARADDR;
   wire [1:0]zynq_ultra_ps_e_0_M_AXI_HPM0_FPD_ARBURST;
@@ -245,6 +412,118 @@ module gemm_system
         .s_axis_s2mm_tlast(gemm_top_l2_0_s2mm_TLAST),
         .s_axis_s2mm_tready(gemm_top_l2_0_s2mm_TREADY),
         .s_axis_s2mm_tvalid(gemm_top_l2_0_s2mm_TVALID));
+  gemm_system_axi_datamover_b0_0 axi_datamover_b0
+       (.m_axi_mm2s_aclk(clk_wiz_0_clk_out1),
+        .m_axi_mm2s_araddr(axi_datamover_b0_M_AXI_MM2S_ARADDR),
+        .m_axi_mm2s_arburst(axi_datamover_b0_M_AXI_MM2S_ARBURST),
+        .m_axi_mm2s_arcache(axi_datamover_b0_M_AXI_MM2S_ARCACHE),
+        .m_axi_mm2s_aresetn(rst_ps8_0_99M_peripheral_aresetn),
+        .m_axi_mm2s_arid(axi_datamover_b0_M_AXI_MM2S_ARID),
+        .m_axi_mm2s_arlen(axi_datamover_b0_M_AXI_MM2S_ARLEN),
+        .m_axi_mm2s_arprot(axi_datamover_b0_M_AXI_MM2S_ARPROT),
+        .m_axi_mm2s_arready(axi_datamover_b0_M_AXI_MM2S_ARREADY),
+        .m_axi_mm2s_arsize(axi_datamover_b0_M_AXI_MM2S_ARSIZE),
+        .m_axi_mm2s_aruser(axi_datamover_b0_M_AXI_MM2S_ARUSER),
+        .m_axi_mm2s_arvalid(axi_datamover_b0_M_AXI_MM2S_ARVALID),
+        .m_axi_mm2s_rdata(axi_datamover_b0_M_AXI_MM2S_RDATA),
+        .m_axi_mm2s_rlast(axi_datamover_b0_M_AXI_MM2S_RLAST),
+        .m_axi_mm2s_rready(axi_datamover_b0_M_AXI_MM2S_RREADY),
+        .m_axi_mm2s_rresp(axi_datamover_b0_M_AXI_MM2S_RRESP),
+        .m_axi_mm2s_rvalid(axi_datamover_b0_M_AXI_MM2S_RVALID),
+        .m_axis_mm2s_cmdsts_aclk(clk_wiz_0_clk_out1),
+        .m_axis_mm2s_cmdsts_aresetn(rst_ps8_0_99M_peripheral_aresetn),
+        .m_axis_mm2s_sts_tready(1'b1),
+        .m_axis_mm2s_tdata(axi_datamover_b0_M_AXIS_MM2S_TDATA),
+        .m_axis_mm2s_tlast(axi_datamover_b0_M_AXIS_MM2S_TLAST),
+        .m_axis_mm2s_tready(axi_datamover_b0_M_AXIS_MM2S_TREADY),
+        .m_axis_mm2s_tvalid(axi_datamover_b0_M_AXIS_MM2S_TVALID),
+        .s_axis_mm2s_cmd_tdata(gemm_top_l2_0_mm2s_b0_cmd_TDATA),
+        .s_axis_mm2s_cmd_tready(gemm_top_l2_0_mm2s_b0_cmd_TREADY),
+        .s_axis_mm2s_cmd_tvalid(gemm_top_l2_0_mm2s_b0_cmd_TVALID));
+  gemm_system_axi_datamover_b1_0 axi_datamover_b1
+       (.m_axi_mm2s_aclk(clk_wiz_0_clk_out1),
+        .m_axi_mm2s_araddr(axi_datamover_b1_M_AXI_MM2S_ARADDR),
+        .m_axi_mm2s_arburst(axi_datamover_b1_M_AXI_MM2S_ARBURST),
+        .m_axi_mm2s_arcache(axi_datamover_b1_M_AXI_MM2S_ARCACHE),
+        .m_axi_mm2s_aresetn(rst_ps8_0_99M_peripheral_aresetn),
+        .m_axi_mm2s_arid(axi_datamover_b1_M_AXI_MM2S_ARID),
+        .m_axi_mm2s_arlen(axi_datamover_b1_M_AXI_MM2S_ARLEN),
+        .m_axi_mm2s_arprot(axi_datamover_b1_M_AXI_MM2S_ARPROT),
+        .m_axi_mm2s_arready(axi_datamover_b1_M_AXI_MM2S_ARREADY),
+        .m_axi_mm2s_arsize(axi_datamover_b1_M_AXI_MM2S_ARSIZE),
+        .m_axi_mm2s_aruser(axi_datamover_b1_M_AXI_MM2S_ARUSER),
+        .m_axi_mm2s_arvalid(axi_datamover_b1_M_AXI_MM2S_ARVALID),
+        .m_axi_mm2s_rdata(axi_datamover_b1_M_AXI_MM2S_RDATA),
+        .m_axi_mm2s_rlast(axi_datamover_b1_M_AXI_MM2S_RLAST),
+        .m_axi_mm2s_rready(axi_datamover_b1_M_AXI_MM2S_RREADY),
+        .m_axi_mm2s_rresp(axi_datamover_b1_M_AXI_MM2S_RRESP),
+        .m_axi_mm2s_rvalid(axi_datamover_b1_M_AXI_MM2S_RVALID),
+        .m_axis_mm2s_cmdsts_aclk(clk_wiz_0_clk_out1),
+        .m_axis_mm2s_cmdsts_aresetn(rst_ps8_0_99M_peripheral_aresetn),
+        .m_axis_mm2s_sts_tready(1'b1),
+        .m_axis_mm2s_tdata(axi_datamover_b1_M_AXIS_MM2S_TDATA),
+        .m_axis_mm2s_tlast(axi_datamover_b1_M_AXIS_MM2S_TLAST),
+        .m_axis_mm2s_tready(axi_datamover_b1_M_AXIS_MM2S_TREADY),
+        .m_axis_mm2s_tvalid(axi_datamover_b1_M_AXIS_MM2S_TVALID),
+        .s_axis_mm2s_cmd_tdata(gemm_top_l2_0_mm2s_b1_cmd_TDATA),
+        .s_axis_mm2s_cmd_tready(gemm_top_l2_0_mm2s_b1_cmd_TREADY),
+        .s_axis_mm2s_cmd_tvalid(gemm_top_l2_0_mm2s_b1_cmd_TVALID));
+  gemm_system_axi_datamover_b2_0 axi_datamover_b2
+       (.m_axi_mm2s_aclk(clk_wiz_0_clk_out1),
+        .m_axi_mm2s_araddr(axi_datamover_b2_M_AXI_MM2S_ARADDR),
+        .m_axi_mm2s_arburst(axi_datamover_b2_M_AXI_MM2S_ARBURST),
+        .m_axi_mm2s_arcache(axi_datamover_b2_M_AXI_MM2S_ARCACHE),
+        .m_axi_mm2s_aresetn(rst_ps8_0_99M_peripheral_aresetn),
+        .m_axi_mm2s_arid(axi_datamover_b2_M_AXI_MM2S_ARID),
+        .m_axi_mm2s_arlen(axi_datamover_b2_M_AXI_MM2S_ARLEN),
+        .m_axi_mm2s_arprot(axi_datamover_b2_M_AXI_MM2S_ARPROT),
+        .m_axi_mm2s_arready(axi_datamover_b2_M_AXI_MM2S_ARREADY),
+        .m_axi_mm2s_arsize(axi_datamover_b2_M_AXI_MM2S_ARSIZE),
+        .m_axi_mm2s_aruser(axi_datamover_b2_M_AXI_MM2S_ARUSER),
+        .m_axi_mm2s_arvalid(axi_datamover_b2_M_AXI_MM2S_ARVALID),
+        .m_axi_mm2s_rdata(axi_datamover_b2_M_AXI_MM2S_RDATA),
+        .m_axi_mm2s_rlast(axi_datamover_b2_M_AXI_MM2S_RLAST),
+        .m_axi_mm2s_rready(axi_datamover_b2_M_AXI_MM2S_RREADY),
+        .m_axi_mm2s_rresp(axi_datamover_b2_M_AXI_MM2S_RRESP),
+        .m_axi_mm2s_rvalid(axi_datamover_b2_M_AXI_MM2S_RVALID),
+        .m_axis_mm2s_cmdsts_aclk(clk_wiz_0_clk_out1),
+        .m_axis_mm2s_cmdsts_aresetn(rst_ps8_0_99M_peripheral_aresetn),
+        .m_axis_mm2s_sts_tready(1'b1),
+        .m_axis_mm2s_tdata(axi_datamover_b2_M_AXIS_MM2S_TDATA),
+        .m_axis_mm2s_tlast(axi_datamover_b2_M_AXIS_MM2S_TLAST),
+        .m_axis_mm2s_tready(axi_datamover_b2_M_AXIS_MM2S_TREADY),
+        .m_axis_mm2s_tvalid(axi_datamover_b2_M_AXIS_MM2S_TVALID),
+        .s_axis_mm2s_cmd_tdata(gemm_top_l2_0_mm2s_b2_cmd_TDATA),
+        .s_axis_mm2s_cmd_tready(gemm_top_l2_0_mm2s_b2_cmd_TREADY),
+        .s_axis_mm2s_cmd_tvalid(gemm_top_l2_0_mm2s_b2_cmd_TVALID));
+  gemm_system_axi_datamover_b3_0 axi_datamover_b3
+       (.m_axi_mm2s_aclk(clk_wiz_0_clk_out1),
+        .m_axi_mm2s_araddr(axi_datamover_b3_M_AXI_MM2S_ARADDR),
+        .m_axi_mm2s_arburst(axi_datamover_b3_M_AXI_MM2S_ARBURST),
+        .m_axi_mm2s_arcache(axi_datamover_b3_M_AXI_MM2S_ARCACHE),
+        .m_axi_mm2s_aresetn(rst_ps8_0_99M_peripheral_aresetn),
+        .m_axi_mm2s_arid(axi_datamover_b3_M_AXI_MM2S_ARID),
+        .m_axi_mm2s_arlen(axi_datamover_b3_M_AXI_MM2S_ARLEN),
+        .m_axi_mm2s_arprot(axi_datamover_b3_M_AXI_MM2S_ARPROT),
+        .m_axi_mm2s_arready(axi_datamover_b3_M_AXI_MM2S_ARREADY),
+        .m_axi_mm2s_arsize(axi_datamover_b3_M_AXI_MM2S_ARSIZE),
+        .m_axi_mm2s_aruser(axi_datamover_b3_M_AXI_MM2S_ARUSER),
+        .m_axi_mm2s_arvalid(axi_datamover_b3_M_AXI_MM2S_ARVALID),
+        .m_axi_mm2s_rdata(axi_datamover_b3_M_AXI_MM2S_RDATA),
+        .m_axi_mm2s_rlast(axi_datamover_b3_M_AXI_MM2S_RLAST),
+        .m_axi_mm2s_rready(axi_datamover_b3_M_AXI_MM2S_RREADY),
+        .m_axi_mm2s_rresp(axi_datamover_b3_M_AXI_MM2S_RRESP),
+        .m_axi_mm2s_rvalid(axi_datamover_b3_M_AXI_MM2S_RVALID),
+        .m_axis_mm2s_cmdsts_aclk(clk_wiz_0_clk_out1),
+        .m_axis_mm2s_cmdsts_aresetn(rst_ps8_0_99M_peripheral_aresetn),
+        .m_axis_mm2s_sts_tready(1'b1),
+        .m_axis_mm2s_tdata(axi_datamover_b3_M_AXIS_MM2S_TDATA),
+        .m_axis_mm2s_tlast(axi_datamover_b3_M_AXIS_MM2S_TLAST),
+        .m_axis_mm2s_tready(axi_datamover_b3_M_AXIS_MM2S_TREADY),
+        .m_axis_mm2s_tvalid(axi_datamover_b3_M_AXIS_MM2S_TVALID),
+        .s_axis_mm2s_cmd_tdata(gemm_top_l2_0_mm2s_b3_cmd_TDATA),
+        .s_axis_mm2s_cmd_tready(gemm_top_l2_0_mm2s_b3_cmd_TREADY),
+        .s_axis_mm2s_cmd_tvalid(gemm_top_l2_0_mm2s_b3_cmd_TVALID));
   gemm_system_axi_smc_0 axi_smc
        (.M00_AXI_araddr(axi_smc_M00_AXI_ARADDR),
         .M00_AXI_arprot(axi_smc_M00_AXI_ARPROT),
@@ -305,7 +584,7 @@ module gemm_system
         .S00_AXI_wstrb(zynq_ultra_ps_e_0_M_AXI_HPM0_FPD_WSTRB),
         .S00_AXI_wvalid(zynq_ultra_ps_e_0_M_AXI_HPM0_FPD_WVALID),
         .aclk(clk_wiz_0_clk_out1),
-        .aresetn(rst_ps8_0_99M_peripheral_aresetn));
+        .aresetn(rst_ps8_0_99M_interconnect_aresetn));
   gemm_system_clk_wiz_0_0 clk_wiz_0
        (.clk_in1(zynq_ultra_ps_e_0_pl_clk0),
         .clk_out1(clk_wiz_0_clk_out1),
@@ -333,11 +612,17 @@ module gemm_system
         .S_AXI_WSTRB(axi_smc_M00_AXI_WSTRB),
         .S_AXI_WVALID(axi_smc_M00_AXI_WVALID),
         .busy_i(gemm_top_l2_0_busy_o1),
+        .cfg_b_packed_o(gemm_l2_axi_lite_regs_0_cfg_b_packed_o),
+        .cfg_b_striped_o(gemm_l2_axi_lite_regs_0_cfg_b_striped_o),
         .cfg_base_a_o(gemm_l2_axi_lite_regs_0_cfg_base_a_o1),
+        .cfg_base_b1_o(gemm_l2_axi_lite_regs_0_cfg_base_b1_o),
+        .cfg_base_b2_o(gemm_l2_axi_lite_regs_0_cfg_base_b2_o),
+        .cfg_base_b3_o(gemm_l2_axi_lite_regs_0_cfg_base_b3_o),
         .cfg_base_b_o(gemm_l2_axi_lite_regs_0_cfg_base_b_o1),
         .cfg_base_c32_o(gemm_l2_axi_lite_regs_0_cfg_base_c32_o),
         .cfg_base_c_o(gemm_l2_axi_lite_regs_0_cfg_base_c_o1),
         .cfg_base_param_o(gemm_l2_axi_lite_regs_0_cfg_base_param_o),
+        .cfg_gemv_mode_o(gemm_l2_axi_lite_regs_0_cfg_gemv_mode_o),
         .cfg_k_dim_o(gemm_l2_axi_lite_regs_0_cfg_k_dim_o1),
         .cfg_k_total_o(gemm_l2_axi_lite_regs_0_cfg_k_total_o1),
         .cfg_lda_o(gemm_l2_axi_lite_regs_0_cfg_lda_o),
@@ -347,19 +632,33 @@ module gemm_system
         .cfg_m_total_o(gemm_l2_axi_lite_regs_0_cfg_m_total_o1),
         .cfg_n_total_o(gemm_l2_axi_lite_regs_0_cfg_n_total_o1),
         .cfg_out_mode_o(gemm_l2_axi_lite_regs_0_cfg_out_mode_o),
+        .cfg_sat_sym_o(gemm_l2_axi_lite_regs_0_cfg_sat_sym_o),
         .done_i(gemm_top_l2_0_done_o1),
         .err_i(gemm_top_l2_0_err_o),
         .irq_o(gemm_l2_axi_lite_regs_0_irq),
+        .perf_cyc_busy_i(gemm_top_l2_0_perf_cyc_busy_o),
+        .perf_cyc_core_run_i(gemm_top_l2_0_perf_cyc_core_run_o),
+        .perf_cyc_drain_i(gemm_top_l2_0_perf_cyc_drain_o),
+        .perf_cyc_fetch_b_i(gemm_top_l2_0_perf_cyc_fetch_b_o),
+        .perf_cyc_wait_gbuf_i(gemm_top_l2_0_perf_cyc_wait_gbuf_o),
+        .sat_row_mask_i(gemm_top_l2_0_sat_row_mask_o),
+        .sat_status_i(gemm_top_l2_0_sat_status_o),
         .start_o(gemm_l2_axi_lite_regs_0_start_o1));
   gemm_system_gemm_top_l2_0_0 gemm_top_l2_0
        (.CLK_i(clk_wiz_0_clk_out1),
         .RST_i(rst_ps8_0_99M_peripheral_aresetn),
         .busy_o(gemm_top_l2_0_busy_o1),
+        .cfg_b_packed_i(gemm_l2_axi_lite_regs_0_cfg_b_packed_o),
+        .cfg_b_striped_i(gemm_l2_axi_lite_regs_0_cfg_b_striped_o),
         .cfg_base_a_i(gemm_l2_axi_lite_regs_0_cfg_base_a_o1),
+        .cfg_base_b1_i(gemm_l2_axi_lite_regs_0_cfg_base_b1_o),
+        .cfg_base_b2_i(gemm_l2_axi_lite_regs_0_cfg_base_b2_o),
+        .cfg_base_b3_i(gemm_l2_axi_lite_regs_0_cfg_base_b3_o),
         .cfg_base_b_i(gemm_l2_axi_lite_regs_0_cfg_base_b_o1),
         .cfg_base_c32_i(gemm_l2_axi_lite_regs_0_cfg_base_c32_o),
         .cfg_base_c_i(gemm_l2_axi_lite_regs_0_cfg_base_c_o1),
         .cfg_base_param_i(gemm_l2_axi_lite_regs_0_cfg_base_param_o),
+        .cfg_gemv_mode_i(gemm_l2_axi_lite_regs_0_cfg_gemv_mode_o),
         .cfg_k_dim_i(gemm_l2_axi_lite_regs_0_cfg_k_dim_o1),
         .cfg_k_total_i(gemm_l2_axi_lite_regs_0_cfg_k_total_o1),
         .cfg_lda_i(gemm_l2_axi_lite_regs_0_cfg_lda_o),
@@ -369,8 +668,37 @@ module gemm_system
         .cfg_m_total_i(gemm_l2_axi_lite_regs_0_cfg_m_total_o1),
         .cfg_n_total_i(gemm_l2_axi_lite_regs_0_cfg_n_total_o1),
         .cfg_out_mode_i(gemm_l2_axi_lite_regs_0_cfg_out_mode_o),
+        .cfg_sat_sym_i(gemm_l2_axi_lite_regs_0_cfg_sat_sym_o),
         .done_o(gemm_top_l2_0_done_o1),
         .err_o(gemm_top_l2_0_err_o),
+        .mm2s_b0_cmd_tdata(gemm_top_l2_0_mm2s_b0_cmd_TDATA),
+        .mm2s_b0_cmd_tready(gemm_top_l2_0_mm2s_b0_cmd_TREADY),
+        .mm2s_b0_cmd_tvalid(gemm_top_l2_0_mm2s_b0_cmd_TVALID),
+        .mm2s_b0_tdata(axi_datamover_b0_M_AXIS_MM2S_TDATA),
+        .mm2s_b0_tlast(axi_datamover_b0_M_AXIS_MM2S_TLAST),
+        .mm2s_b0_tready(axi_datamover_b0_M_AXIS_MM2S_TREADY),
+        .mm2s_b0_tvalid(axi_datamover_b0_M_AXIS_MM2S_TVALID),
+        .mm2s_b1_cmd_tdata(gemm_top_l2_0_mm2s_b1_cmd_TDATA),
+        .mm2s_b1_cmd_tready(gemm_top_l2_0_mm2s_b1_cmd_TREADY),
+        .mm2s_b1_cmd_tvalid(gemm_top_l2_0_mm2s_b1_cmd_TVALID),
+        .mm2s_b1_tdata(axi_datamover_b1_M_AXIS_MM2S_TDATA),
+        .mm2s_b1_tlast(axi_datamover_b1_M_AXIS_MM2S_TLAST),
+        .mm2s_b1_tready(axi_datamover_b1_M_AXIS_MM2S_TREADY),
+        .mm2s_b1_tvalid(axi_datamover_b1_M_AXIS_MM2S_TVALID),
+        .mm2s_b2_cmd_tdata(gemm_top_l2_0_mm2s_b2_cmd_TDATA),
+        .mm2s_b2_cmd_tready(gemm_top_l2_0_mm2s_b2_cmd_TREADY),
+        .mm2s_b2_cmd_tvalid(gemm_top_l2_0_mm2s_b2_cmd_TVALID),
+        .mm2s_b2_tdata(axi_datamover_b2_M_AXIS_MM2S_TDATA),
+        .mm2s_b2_tlast(axi_datamover_b2_M_AXIS_MM2S_TLAST),
+        .mm2s_b2_tready(axi_datamover_b2_M_AXIS_MM2S_TREADY),
+        .mm2s_b2_tvalid(axi_datamover_b2_M_AXIS_MM2S_TVALID),
+        .mm2s_b3_cmd_tdata(gemm_top_l2_0_mm2s_b3_cmd_TDATA),
+        .mm2s_b3_cmd_tready(gemm_top_l2_0_mm2s_b3_cmd_TREADY),
+        .mm2s_b3_cmd_tvalid(gemm_top_l2_0_mm2s_b3_cmd_TVALID),
+        .mm2s_b3_tdata(axi_datamover_b3_M_AXIS_MM2S_TDATA),
+        .mm2s_b3_tlast(axi_datamover_b3_M_AXIS_MM2S_TLAST),
+        .mm2s_b3_tready(axi_datamover_b3_M_AXIS_MM2S_TREADY),
+        .mm2s_b3_tvalid(axi_datamover_b3_M_AXIS_MM2S_TVALID),
         .mm2s_cmd_tdata(gemm_top_l2_0_mm2s_cmd_TDATA),
         .mm2s_cmd_tready(gemm_top_l2_0_mm2s_cmd_TREADY),
         .mm2s_cmd_tvalid(gemm_top_l2_0_mm2s_cmd_TVALID),
@@ -378,6 +706,11 @@ module gemm_system
         .mm2s_tlast(axi_datamover_0_M_AXIS_MM2S_TLAST),
         .mm2s_tready(axi_datamover_0_M_AXIS_MM2S_TREADY),
         .mm2s_tvalid(axi_datamover_0_M_AXIS_MM2S_TVALID),
+        .perf_cyc_busy_o(gemm_top_l2_0_perf_cyc_busy_o),
+        .perf_cyc_core_run_o(gemm_top_l2_0_perf_cyc_core_run_o),
+        .perf_cyc_drain_o(gemm_top_l2_0_perf_cyc_drain_o),
+        .perf_cyc_fetch_b_o(gemm_top_l2_0_perf_cyc_fetch_b_o),
+        .perf_cyc_wait_gbuf_o(gemm_top_l2_0_perf_cyc_wait_gbuf_o),
         .s2mm_cmd_tdata(gemm_top_l2_0_s2mm_cmd_TDATA),
         .s2mm_cmd_tready(gemm_top_l2_0_s2mm_cmd_TREADY),
         .s2mm_cmd_tvalid(gemm_top_l2_0_s2mm_cmd_TVALID),
@@ -389,11 +722,14 @@ module gemm_system
         .s2mm_tlast(gemm_top_l2_0_s2mm_TLAST),
         .s2mm_tready(gemm_top_l2_0_s2mm_TREADY),
         .s2mm_tvalid(gemm_top_l2_0_s2mm_TVALID),
+        .sat_row_mask_o(gemm_top_l2_0_sat_row_mask_o),
+        .sat_status_o(gemm_top_l2_0_sat_status_o),
         .start_i(gemm_l2_axi_lite_regs_0_start_o1));
   gemm_system_rst_ps8_0_99M_0 rst_ps8_0_99M
        (.aux_reset_in(1'b1),
         .dcm_locked(clk_wiz_0_locked),
         .ext_reset_in(zynq_ultra_ps_e_0_pl_resetn0),
+        .interconnect_aresetn(rst_ps8_0_99M_interconnect_aresetn),
         .mb_debug_sys_rst(1'b0),
         .peripheral_aresetn(rst_ps8_0_99M_peripheral_aresetn),
         .slowest_sync_clk(clk_wiz_0_clk_out1));
@@ -409,11 +745,30 @@ module gemm_system
         .M00_AXI_arsize(smartconnect_0_M00_AXI_ARSIZE),
         .M00_AXI_aruser(smartconnect_0_M00_AXI_ARUSER),
         .M00_AXI_arvalid(smartconnect_0_M00_AXI_ARVALID),
+        .M00_AXI_awaddr(smartconnect_0_M00_AXI_AWADDR),
+        .M00_AXI_awburst(smartconnect_0_M00_AXI_AWBURST),
+        .M00_AXI_awcache(smartconnect_0_M00_AXI_AWCACHE),
+        .M00_AXI_awlen(smartconnect_0_M00_AXI_AWLEN),
+        .M00_AXI_awlock(smartconnect_0_M00_AXI_AWLOCK),
+        .M00_AXI_awprot(smartconnect_0_M00_AXI_AWPROT),
+        .M00_AXI_awqos(smartconnect_0_M00_AXI_AWQOS),
+        .M00_AXI_awready(smartconnect_0_M00_AXI_AWREADY),
+        .M00_AXI_awsize(smartconnect_0_M00_AXI_AWSIZE),
+        .M00_AXI_awuser(smartconnect_0_M00_AXI_AWUSER),
+        .M00_AXI_awvalid(smartconnect_0_M00_AXI_AWVALID),
+        .M00_AXI_bready(smartconnect_0_M00_AXI_BREADY),
+        .M00_AXI_bresp(smartconnect_0_M00_AXI_BRESP),
+        .M00_AXI_bvalid(smartconnect_0_M00_AXI_BVALID),
         .M00_AXI_rdata(smartconnect_0_M00_AXI_RDATA),
         .M00_AXI_rlast(smartconnect_0_M00_AXI_RLAST),
         .M00_AXI_rready(smartconnect_0_M00_AXI_RREADY),
         .M00_AXI_rresp(smartconnect_0_M00_AXI_RRESP),
         .M00_AXI_rvalid(smartconnect_0_M00_AXI_RVALID),
+        .M00_AXI_wdata(smartconnect_0_M00_AXI_WDATA),
+        .M00_AXI_wlast(smartconnect_0_M00_AXI_WLAST),
+        .M00_AXI_wready(smartconnect_0_M00_AXI_WREADY),
+        .M00_AXI_wstrb(smartconnect_0_M00_AXI_WSTRB),
+        .M00_AXI_wvalid(smartconnect_0_M00_AXI_WVALID),
         .S00_AXI_araddr(axi_datamover_0_M_AXI_MM2S_ARADDR),
         .S00_AXI_arburst(axi_datamover_0_M_AXI_MM2S_ARBURST),
         .S00_AXI_arcache(axi_datamover_0_M_AXI_MM2S_ARCACHE),
@@ -431,50 +786,172 @@ module gemm_system
         .S00_AXI_rready(axi_datamover_0_M_AXI_MM2S_RREADY),
         .S00_AXI_rresp(axi_datamover_0_M_AXI_MM2S_RRESP),
         .S00_AXI_rvalid(axi_datamover_0_M_AXI_MM2S_RVALID),
+        .S01_AXI_awaddr(axi_datamover_0_M_AXI_S2MM_AWADDR),
+        .S01_AXI_awburst(axi_datamover_0_M_AXI_S2MM_AWBURST),
+        .S01_AXI_awcache(axi_datamover_0_M_AXI_S2MM_AWCACHE),
+        .S01_AXI_awid(axi_datamover_0_M_AXI_S2MM_AWID),
+        .S01_AXI_awlen(axi_datamover_0_M_AXI_S2MM_AWLEN),
+        .S01_AXI_awlock(1'b0),
+        .S01_AXI_awprot(axi_datamover_0_M_AXI_S2MM_AWPROT),
+        .S01_AXI_awqos({1'b0,1'b0,1'b0,1'b0}),
+        .S01_AXI_awready(axi_datamover_0_M_AXI_S2MM_AWREADY),
+        .S01_AXI_awsize(axi_datamover_0_M_AXI_S2MM_AWSIZE),
+        .S01_AXI_awuser(axi_datamover_0_M_AXI_S2MM_AWUSER),
+        .S01_AXI_awvalid(axi_datamover_0_M_AXI_S2MM_AWVALID),
+        .S01_AXI_bready(axi_datamover_0_M_AXI_S2MM_BREADY),
+        .S01_AXI_bresp(axi_datamover_0_M_AXI_S2MM_BRESP),
+        .S01_AXI_bvalid(axi_datamover_0_M_AXI_S2MM_BVALID),
+        .S01_AXI_wdata(axi_datamover_0_M_AXI_S2MM_WDATA),
+        .S01_AXI_wlast(axi_datamover_0_M_AXI_S2MM_WLAST),
+        .S01_AXI_wready(axi_datamover_0_M_AXI_S2MM_WREADY),
+        .S01_AXI_wstrb(axi_datamover_0_M_AXI_S2MM_WSTRB),
+        .S01_AXI_wvalid(axi_datamover_0_M_AXI_S2MM_WVALID),
         .aclk(clk_wiz_0_clk_out1),
-        .aresetn(rst_ps8_0_99M_peripheral_aresetn));
-  gemm_system_smartconnect_1_0 smartconnect_1
-       (.M00_AXI_awaddr(smartconnect_1_M00_AXI_AWADDR),
-        .M00_AXI_awburst(smartconnect_1_M00_AXI_AWBURST),
-        .M00_AXI_awcache(smartconnect_1_M00_AXI_AWCACHE),
-        .M00_AXI_awlen(smartconnect_1_M00_AXI_AWLEN),
-        .M00_AXI_awlock(smartconnect_1_M00_AXI_AWLOCK),
-        .M00_AXI_awprot(smartconnect_1_M00_AXI_AWPROT),
-        .M00_AXI_awqos(smartconnect_1_M00_AXI_AWQOS),
-        .M00_AXI_awready(smartconnect_1_M00_AXI_AWREADY),
-        .M00_AXI_awsize(smartconnect_1_M00_AXI_AWSIZE),
-        .M00_AXI_awuser(smartconnect_1_M00_AXI_AWUSER),
-        .M00_AXI_awvalid(smartconnect_1_M00_AXI_AWVALID),
-        .M00_AXI_bready(smartconnect_1_M00_AXI_BREADY),
-        .M00_AXI_bresp(smartconnect_1_M00_AXI_BRESP),
-        .M00_AXI_bvalid(smartconnect_1_M00_AXI_BVALID),
-        .M00_AXI_wdata(smartconnect_1_M00_AXI_WDATA),
-        .M00_AXI_wlast(smartconnect_1_M00_AXI_WLAST),
-        .M00_AXI_wready(smartconnect_1_M00_AXI_WREADY),
-        .M00_AXI_wstrb(smartconnect_1_M00_AXI_WSTRB),
-        .M00_AXI_wvalid(smartconnect_1_M00_AXI_WVALID),
-        .S00_AXI_awaddr(axi_datamover_0_M_AXI_S2MM_AWADDR),
-        .S00_AXI_awburst(axi_datamover_0_M_AXI_S2MM_AWBURST),
-        .S00_AXI_awcache(axi_datamover_0_M_AXI_S2MM_AWCACHE),
-        .S00_AXI_awid(axi_datamover_0_M_AXI_S2MM_AWID),
-        .S00_AXI_awlen(axi_datamover_0_M_AXI_S2MM_AWLEN),
-        .S00_AXI_awlock(1'b0),
-        .S00_AXI_awprot(axi_datamover_0_M_AXI_S2MM_AWPROT),
-        .S00_AXI_awqos({1'b0,1'b0,1'b0,1'b0}),
-        .S00_AXI_awready(axi_datamover_0_M_AXI_S2MM_AWREADY),
-        .S00_AXI_awsize(axi_datamover_0_M_AXI_S2MM_AWSIZE),
-        .S00_AXI_awuser(axi_datamover_0_M_AXI_S2MM_AWUSER),
-        .S00_AXI_awvalid(axi_datamover_0_M_AXI_S2MM_AWVALID),
-        .S00_AXI_bready(axi_datamover_0_M_AXI_S2MM_BREADY),
-        .S00_AXI_bresp(axi_datamover_0_M_AXI_S2MM_BRESP),
-        .S00_AXI_bvalid(axi_datamover_0_M_AXI_S2MM_BVALID),
-        .S00_AXI_wdata(axi_datamover_0_M_AXI_S2MM_WDATA),
-        .S00_AXI_wlast(axi_datamover_0_M_AXI_S2MM_WLAST),
-        .S00_AXI_wready(axi_datamover_0_M_AXI_S2MM_WREADY),
-        .S00_AXI_wstrb(axi_datamover_0_M_AXI_S2MM_WSTRB),
-        .S00_AXI_wvalid(axi_datamover_0_M_AXI_S2MM_WVALID),
+        .aresetn(rst_ps8_0_99M_interconnect_aresetn));
+  gemm_system_smartconnect_b0_0 smartconnect_b0
+       (.M00_AXI_araddr(smartconnect_b0_M00_AXI_ARADDR),
+        .M00_AXI_arburst(smartconnect_b0_M00_AXI_ARBURST),
+        .M00_AXI_arcache(smartconnect_b0_M00_AXI_ARCACHE),
+        .M00_AXI_arlen(smartconnect_b0_M00_AXI_ARLEN),
+        .M00_AXI_arlock(smartconnect_b0_M00_AXI_ARLOCK),
+        .M00_AXI_arprot(smartconnect_b0_M00_AXI_ARPROT),
+        .M00_AXI_arqos(smartconnect_b0_M00_AXI_ARQOS),
+        .M00_AXI_arready(smartconnect_b0_M00_AXI_ARREADY),
+        .M00_AXI_arsize(smartconnect_b0_M00_AXI_ARSIZE),
+        .M00_AXI_aruser(smartconnect_b0_M00_AXI_ARUSER),
+        .M00_AXI_arvalid(smartconnect_b0_M00_AXI_ARVALID),
+        .M00_AXI_rdata(smartconnect_b0_M00_AXI_RDATA),
+        .M00_AXI_rlast(smartconnect_b0_M00_AXI_RLAST),
+        .M00_AXI_rready(smartconnect_b0_M00_AXI_RREADY),
+        .M00_AXI_rresp(smartconnect_b0_M00_AXI_RRESP),
+        .M00_AXI_rvalid(smartconnect_b0_M00_AXI_RVALID),
+        .S00_AXI_araddr(axi_datamover_b0_M_AXI_MM2S_ARADDR),
+        .S00_AXI_arburst(axi_datamover_b0_M_AXI_MM2S_ARBURST),
+        .S00_AXI_arcache(axi_datamover_b0_M_AXI_MM2S_ARCACHE),
+        .S00_AXI_arid(axi_datamover_b0_M_AXI_MM2S_ARID),
+        .S00_AXI_arlen(axi_datamover_b0_M_AXI_MM2S_ARLEN),
+        .S00_AXI_arlock(1'b0),
+        .S00_AXI_arprot(axi_datamover_b0_M_AXI_MM2S_ARPROT),
+        .S00_AXI_arqos({1'b0,1'b0,1'b0,1'b0}),
+        .S00_AXI_arready(axi_datamover_b0_M_AXI_MM2S_ARREADY),
+        .S00_AXI_arsize(axi_datamover_b0_M_AXI_MM2S_ARSIZE),
+        .S00_AXI_aruser(axi_datamover_b0_M_AXI_MM2S_ARUSER),
+        .S00_AXI_arvalid(axi_datamover_b0_M_AXI_MM2S_ARVALID),
+        .S00_AXI_rdata(axi_datamover_b0_M_AXI_MM2S_RDATA),
+        .S00_AXI_rlast(axi_datamover_b0_M_AXI_MM2S_RLAST),
+        .S00_AXI_rready(axi_datamover_b0_M_AXI_MM2S_RREADY),
+        .S00_AXI_rresp(axi_datamover_b0_M_AXI_MM2S_RRESP),
+        .S00_AXI_rvalid(axi_datamover_b0_M_AXI_MM2S_RVALID),
         .aclk(clk_wiz_0_clk_out1),
-        .aresetn(rst_ps8_0_99M_peripheral_aresetn));
+        .aresetn(rst_ps8_0_99M_interconnect_aresetn));
+  gemm_system_smartconnect_b1_0 smartconnect_b1
+       (.M00_AXI_araddr(smartconnect_b1_M00_AXI_ARADDR),
+        .M00_AXI_arburst(smartconnect_b1_M00_AXI_ARBURST),
+        .M00_AXI_arcache(smartconnect_b1_M00_AXI_ARCACHE),
+        .M00_AXI_arlen(smartconnect_b1_M00_AXI_ARLEN),
+        .M00_AXI_arlock(smartconnect_b1_M00_AXI_ARLOCK),
+        .M00_AXI_arprot(smartconnect_b1_M00_AXI_ARPROT),
+        .M00_AXI_arqos(smartconnect_b1_M00_AXI_ARQOS),
+        .M00_AXI_arready(smartconnect_b1_M00_AXI_ARREADY),
+        .M00_AXI_arsize(smartconnect_b1_M00_AXI_ARSIZE),
+        .M00_AXI_aruser(smartconnect_b1_M00_AXI_ARUSER),
+        .M00_AXI_arvalid(smartconnect_b1_M00_AXI_ARVALID),
+        .M00_AXI_rdata(smartconnect_b1_M00_AXI_RDATA),
+        .M00_AXI_rlast(smartconnect_b1_M00_AXI_RLAST),
+        .M00_AXI_rready(smartconnect_b1_M00_AXI_RREADY),
+        .M00_AXI_rresp(smartconnect_b1_M00_AXI_RRESP),
+        .M00_AXI_rvalid(smartconnect_b1_M00_AXI_RVALID),
+        .S00_AXI_araddr(axi_datamover_b1_M_AXI_MM2S_ARADDR),
+        .S00_AXI_arburst(axi_datamover_b1_M_AXI_MM2S_ARBURST),
+        .S00_AXI_arcache(axi_datamover_b1_M_AXI_MM2S_ARCACHE),
+        .S00_AXI_arid(axi_datamover_b1_M_AXI_MM2S_ARID),
+        .S00_AXI_arlen(axi_datamover_b1_M_AXI_MM2S_ARLEN),
+        .S00_AXI_arlock(1'b0),
+        .S00_AXI_arprot(axi_datamover_b1_M_AXI_MM2S_ARPROT),
+        .S00_AXI_arqos({1'b0,1'b0,1'b0,1'b0}),
+        .S00_AXI_arready(axi_datamover_b1_M_AXI_MM2S_ARREADY),
+        .S00_AXI_arsize(axi_datamover_b1_M_AXI_MM2S_ARSIZE),
+        .S00_AXI_aruser(axi_datamover_b1_M_AXI_MM2S_ARUSER),
+        .S00_AXI_arvalid(axi_datamover_b1_M_AXI_MM2S_ARVALID),
+        .S00_AXI_rdata(axi_datamover_b1_M_AXI_MM2S_RDATA),
+        .S00_AXI_rlast(axi_datamover_b1_M_AXI_MM2S_RLAST),
+        .S00_AXI_rready(axi_datamover_b1_M_AXI_MM2S_RREADY),
+        .S00_AXI_rresp(axi_datamover_b1_M_AXI_MM2S_RRESP),
+        .S00_AXI_rvalid(axi_datamover_b1_M_AXI_MM2S_RVALID),
+        .aclk(clk_wiz_0_clk_out1),
+        .aresetn(rst_ps8_0_99M_interconnect_aresetn));
+  gemm_system_smartconnect_b2_0 smartconnect_b2
+       (.M00_AXI_araddr(smartconnect_b2_M00_AXI_ARADDR),
+        .M00_AXI_arburst(smartconnect_b2_M00_AXI_ARBURST),
+        .M00_AXI_arcache(smartconnect_b2_M00_AXI_ARCACHE),
+        .M00_AXI_arlen(smartconnect_b2_M00_AXI_ARLEN),
+        .M00_AXI_arlock(smartconnect_b2_M00_AXI_ARLOCK),
+        .M00_AXI_arprot(smartconnect_b2_M00_AXI_ARPROT),
+        .M00_AXI_arqos(smartconnect_b2_M00_AXI_ARQOS),
+        .M00_AXI_arready(smartconnect_b2_M00_AXI_ARREADY),
+        .M00_AXI_arsize(smartconnect_b2_M00_AXI_ARSIZE),
+        .M00_AXI_aruser(smartconnect_b2_M00_AXI_ARUSER),
+        .M00_AXI_arvalid(smartconnect_b2_M00_AXI_ARVALID),
+        .M00_AXI_rdata(smartconnect_b2_M00_AXI_RDATA),
+        .M00_AXI_rlast(smartconnect_b2_M00_AXI_RLAST),
+        .M00_AXI_rready(smartconnect_b2_M00_AXI_RREADY),
+        .M00_AXI_rresp(smartconnect_b2_M00_AXI_RRESP),
+        .M00_AXI_rvalid(smartconnect_b2_M00_AXI_RVALID),
+        .S00_AXI_araddr(axi_datamover_b2_M_AXI_MM2S_ARADDR),
+        .S00_AXI_arburst(axi_datamover_b2_M_AXI_MM2S_ARBURST),
+        .S00_AXI_arcache(axi_datamover_b2_M_AXI_MM2S_ARCACHE),
+        .S00_AXI_arid(axi_datamover_b2_M_AXI_MM2S_ARID),
+        .S00_AXI_arlen(axi_datamover_b2_M_AXI_MM2S_ARLEN),
+        .S00_AXI_arlock(1'b0),
+        .S00_AXI_arprot(axi_datamover_b2_M_AXI_MM2S_ARPROT),
+        .S00_AXI_arqos({1'b0,1'b0,1'b0,1'b0}),
+        .S00_AXI_arready(axi_datamover_b2_M_AXI_MM2S_ARREADY),
+        .S00_AXI_arsize(axi_datamover_b2_M_AXI_MM2S_ARSIZE),
+        .S00_AXI_aruser(axi_datamover_b2_M_AXI_MM2S_ARUSER),
+        .S00_AXI_arvalid(axi_datamover_b2_M_AXI_MM2S_ARVALID),
+        .S00_AXI_rdata(axi_datamover_b2_M_AXI_MM2S_RDATA),
+        .S00_AXI_rlast(axi_datamover_b2_M_AXI_MM2S_RLAST),
+        .S00_AXI_rready(axi_datamover_b2_M_AXI_MM2S_RREADY),
+        .S00_AXI_rresp(axi_datamover_b2_M_AXI_MM2S_RRESP),
+        .S00_AXI_rvalid(axi_datamover_b2_M_AXI_MM2S_RVALID),
+        .aclk(clk_wiz_0_clk_out1),
+        .aresetn(rst_ps8_0_99M_interconnect_aresetn));
+  gemm_system_smartconnect_b3_0 smartconnect_b3
+       (.M00_AXI_araddr(smartconnect_b3_M00_AXI_ARADDR),
+        .M00_AXI_arburst(smartconnect_b3_M00_AXI_ARBURST),
+        .M00_AXI_arcache(smartconnect_b3_M00_AXI_ARCACHE),
+        .M00_AXI_arlen(smartconnect_b3_M00_AXI_ARLEN),
+        .M00_AXI_arlock(smartconnect_b3_M00_AXI_ARLOCK),
+        .M00_AXI_arprot(smartconnect_b3_M00_AXI_ARPROT),
+        .M00_AXI_arqos(smartconnect_b3_M00_AXI_ARQOS),
+        .M00_AXI_arready(smartconnect_b3_M00_AXI_ARREADY),
+        .M00_AXI_arsize(smartconnect_b3_M00_AXI_ARSIZE),
+        .M00_AXI_aruser(smartconnect_b3_M00_AXI_ARUSER),
+        .M00_AXI_arvalid(smartconnect_b3_M00_AXI_ARVALID),
+        .M00_AXI_rdata(smartconnect_b3_M00_AXI_RDATA),
+        .M00_AXI_rlast(smartconnect_b3_M00_AXI_RLAST),
+        .M00_AXI_rready(smartconnect_b3_M00_AXI_RREADY),
+        .M00_AXI_rresp(smartconnect_b3_M00_AXI_RRESP),
+        .M00_AXI_rvalid(smartconnect_b3_M00_AXI_RVALID),
+        .S00_AXI_araddr(axi_datamover_b3_M_AXI_MM2S_ARADDR),
+        .S00_AXI_arburst(axi_datamover_b3_M_AXI_MM2S_ARBURST),
+        .S00_AXI_arcache(axi_datamover_b3_M_AXI_MM2S_ARCACHE),
+        .S00_AXI_arid(axi_datamover_b3_M_AXI_MM2S_ARID),
+        .S00_AXI_arlen(axi_datamover_b3_M_AXI_MM2S_ARLEN),
+        .S00_AXI_arlock(1'b0),
+        .S00_AXI_arprot(axi_datamover_b3_M_AXI_MM2S_ARPROT),
+        .S00_AXI_arqos({1'b0,1'b0,1'b0,1'b0}),
+        .S00_AXI_arready(axi_datamover_b3_M_AXI_MM2S_ARREADY),
+        .S00_AXI_arsize(axi_datamover_b3_M_AXI_MM2S_ARSIZE),
+        .S00_AXI_aruser(axi_datamover_b3_M_AXI_MM2S_ARUSER),
+        .S00_AXI_arvalid(axi_datamover_b3_M_AXI_MM2S_ARVALID),
+        .S00_AXI_rdata(axi_datamover_b3_M_AXI_MM2S_RDATA),
+        .S00_AXI_rlast(axi_datamover_b3_M_AXI_MM2S_RLAST),
+        .S00_AXI_rready(axi_datamover_b3_M_AXI_MM2S_RREADY),
+        .S00_AXI_rresp(axi_datamover_b3_M_AXI_MM2S_RRESP),
+        .S00_AXI_rvalid(axi_datamover_b3_M_AXI_MM2S_RVALID),
+        .aclk(clk_wiz_0_clk_out1),
+        .aresetn(rst_ps8_0_99M_interconnect_aresetn));
   gemm_system_xlconcat_0_0 xlconcat_0
        (.In0(gemm_l2_axi_lite_regs_0_irq),
         .dout(xlconcat_0_dout));
@@ -534,59 +1011,166 @@ module gemm_system
         .saxigp0_arsize(smartconnect_0_M00_AXI_ARSIZE),
         .saxigp0_aruser(smartconnect_0_M00_AXI_ARUSER[0]),
         .saxigp0_arvalid(smartconnect_0_M00_AXI_ARVALID),
-        .saxigp0_awaddr({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
-        .saxigp0_awburst({1'b0,1'b1}),
-        .saxigp0_awcache({1'b0,1'b0,1'b1,1'b1}),
+        .saxigp0_awaddr(smartconnect_0_M00_AXI_AWADDR),
+        .saxigp0_awburst(smartconnect_0_M00_AXI_AWBURST),
+        .saxigp0_awcache(smartconnect_0_M00_AXI_AWCACHE),
         .saxigp0_awid({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
-        .saxigp0_awlen({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
-        .saxigp0_awlock(1'b0),
-        .saxigp0_awprot({1'b0,1'b0,1'b0}),
-        .saxigp0_awqos({1'b0,1'b0,1'b0,1'b0}),
-        .saxigp0_awsize({1'b1,1'b0,1'b0}),
-        .saxigp0_awuser(1'b0),
-        .saxigp0_awvalid(1'b0),
-        .saxigp0_bready(1'b0),
+        .saxigp0_awlen(smartconnect_0_M00_AXI_AWLEN),
+        .saxigp0_awlock(smartconnect_0_M00_AXI_AWLOCK),
+        .saxigp0_awprot(smartconnect_0_M00_AXI_AWPROT),
+        .saxigp0_awqos(smartconnect_0_M00_AXI_AWQOS),
+        .saxigp0_awready(smartconnect_0_M00_AXI_AWREADY),
+        .saxigp0_awsize(smartconnect_0_M00_AXI_AWSIZE),
+        .saxigp0_awuser(smartconnect_0_M00_AXI_AWUSER[0]),
+        .saxigp0_awvalid(smartconnect_0_M00_AXI_AWVALID),
+        .saxigp0_bready(smartconnect_0_M00_AXI_BREADY),
+        .saxigp0_bresp(smartconnect_0_M00_AXI_BRESP),
+        .saxigp0_bvalid(smartconnect_0_M00_AXI_BVALID),
         .saxigp0_rdata(smartconnect_0_M00_AXI_RDATA),
         .saxigp0_rlast(smartconnect_0_M00_AXI_RLAST),
         .saxigp0_rready(smartconnect_0_M00_AXI_RREADY),
         .saxigp0_rresp(smartconnect_0_M00_AXI_RRESP),
         .saxigp0_rvalid(smartconnect_0_M00_AXI_RVALID),
-        .saxigp0_wdata({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
-        .saxigp0_wlast(1'b0),
-        .saxigp0_wstrb({1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1}),
-        .saxigp0_wvalid(1'b0),
-        .saxigp1_araddr({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
-        .saxigp1_arburst({1'b0,1'b1}),
-        .saxigp1_arcache({1'b0,1'b0,1'b1,1'b1}),
-        .saxigp1_arid({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
-        .saxigp1_arlen({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
-        .saxigp1_arlock(1'b0),
-        .saxigp1_arprot({1'b0,1'b0,1'b0}),
-        .saxigp1_arqos({1'b0,1'b0,1'b0,1'b0}),
-        .saxigp1_arsize({1'b1,1'b0,1'b0}),
-        .saxigp1_aruser(1'b0),
-        .saxigp1_arvalid(1'b0),
-        .saxigp1_awaddr(smartconnect_1_M00_AXI_AWADDR),
-        .saxigp1_awburst(smartconnect_1_M00_AXI_AWBURST),
-        .saxigp1_awcache(smartconnect_1_M00_AXI_AWCACHE),
-        .saxigp1_awid({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
-        .saxigp1_awlen(smartconnect_1_M00_AXI_AWLEN),
-        .saxigp1_awlock(smartconnect_1_M00_AXI_AWLOCK),
-        .saxigp1_awprot(smartconnect_1_M00_AXI_AWPROT),
-        .saxigp1_awqos(smartconnect_1_M00_AXI_AWQOS),
-        .saxigp1_awready(smartconnect_1_M00_AXI_AWREADY),
-        .saxigp1_awsize(smartconnect_1_M00_AXI_AWSIZE),
-        .saxigp1_awuser(smartconnect_1_M00_AXI_AWUSER[0]),
-        .saxigp1_awvalid(smartconnect_1_M00_AXI_AWVALID),
-        .saxigp1_bready(smartconnect_1_M00_AXI_BREADY),
-        .saxigp1_bresp(smartconnect_1_M00_AXI_BRESP),
-        .saxigp1_bvalid(smartconnect_1_M00_AXI_BVALID),
-        .saxigp1_rready(1'b0),
-        .saxigp1_wdata(smartconnect_1_M00_AXI_WDATA),
-        .saxigp1_wlast(smartconnect_1_M00_AXI_WLAST),
-        .saxigp1_wready(smartconnect_1_M00_AXI_WREADY),
-        .saxigp1_wstrb(smartconnect_1_M00_AXI_WSTRB),
-        .saxigp1_wvalid(smartconnect_1_M00_AXI_WVALID),
-        .saxihpc0_fpd_aclk(clk_wiz_0_clk_out1),
-        .saxihpc1_fpd_aclk(clk_wiz_0_clk_out1));
+        .saxigp0_wdata(smartconnect_0_M00_AXI_WDATA),
+        .saxigp0_wlast(smartconnect_0_M00_AXI_WLAST),
+        .saxigp0_wready(smartconnect_0_M00_AXI_WREADY),
+        .saxigp0_wstrb(smartconnect_0_M00_AXI_WSTRB),
+        .saxigp0_wvalid(smartconnect_0_M00_AXI_WVALID),
+        .saxigp2_araddr(smartconnect_b0_M00_AXI_ARADDR),
+        .saxigp2_arburst(smartconnect_b0_M00_AXI_ARBURST),
+        .saxigp2_arcache(smartconnect_b0_M00_AXI_ARCACHE),
+        .saxigp2_arid({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp2_arlen(smartconnect_b0_M00_AXI_ARLEN),
+        .saxigp2_arlock(smartconnect_b0_M00_AXI_ARLOCK),
+        .saxigp2_arprot(smartconnect_b0_M00_AXI_ARPROT),
+        .saxigp2_arqos(smartconnect_b0_M00_AXI_ARQOS),
+        .saxigp2_arready(smartconnect_b0_M00_AXI_ARREADY),
+        .saxigp2_arsize(smartconnect_b0_M00_AXI_ARSIZE),
+        .saxigp2_aruser(smartconnect_b0_M00_AXI_ARUSER[0]),
+        .saxigp2_arvalid(smartconnect_b0_M00_AXI_ARVALID),
+        .saxigp2_awaddr({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp2_awburst({1'b0,1'b1}),
+        .saxigp2_awcache({1'b0,1'b0,1'b1,1'b1}),
+        .saxigp2_awid({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp2_awlen({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp2_awlock(1'b0),
+        .saxigp2_awprot({1'b0,1'b0,1'b0}),
+        .saxigp2_awqos({1'b0,1'b0,1'b0,1'b0}),
+        .saxigp2_awsize({1'b1,1'b0,1'b0}),
+        .saxigp2_awuser(1'b0),
+        .saxigp2_awvalid(1'b0),
+        .saxigp2_bready(1'b0),
+        .saxigp2_rdata(smartconnect_b0_M00_AXI_RDATA),
+        .saxigp2_rlast(smartconnect_b0_M00_AXI_RLAST),
+        .saxigp2_rready(smartconnect_b0_M00_AXI_RREADY),
+        .saxigp2_rresp(smartconnect_b0_M00_AXI_RRESP),
+        .saxigp2_rvalid(smartconnect_b0_M00_AXI_RVALID),
+        .saxigp2_wdata({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp2_wlast(1'b0),
+        .saxigp2_wstrb({1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1}),
+        .saxigp2_wvalid(1'b0),
+        .saxigp3_araddr(smartconnect_b1_M00_AXI_ARADDR),
+        .saxigp3_arburst(smartconnect_b1_M00_AXI_ARBURST),
+        .saxigp3_arcache(smartconnect_b1_M00_AXI_ARCACHE),
+        .saxigp3_arid({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp3_arlen(smartconnect_b1_M00_AXI_ARLEN),
+        .saxigp3_arlock(smartconnect_b1_M00_AXI_ARLOCK),
+        .saxigp3_arprot(smartconnect_b1_M00_AXI_ARPROT),
+        .saxigp3_arqos(smartconnect_b1_M00_AXI_ARQOS),
+        .saxigp3_arready(smartconnect_b1_M00_AXI_ARREADY),
+        .saxigp3_arsize(smartconnect_b1_M00_AXI_ARSIZE),
+        .saxigp3_aruser(smartconnect_b1_M00_AXI_ARUSER[0]),
+        .saxigp3_arvalid(smartconnect_b1_M00_AXI_ARVALID),
+        .saxigp3_awaddr({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp3_awburst({1'b0,1'b1}),
+        .saxigp3_awcache({1'b0,1'b0,1'b1,1'b1}),
+        .saxigp3_awid({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp3_awlen({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp3_awlock(1'b0),
+        .saxigp3_awprot({1'b0,1'b0,1'b0}),
+        .saxigp3_awqos({1'b0,1'b0,1'b0,1'b0}),
+        .saxigp3_awsize({1'b1,1'b0,1'b0}),
+        .saxigp3_awuser(1'b0),
+        .saxigp3_awvalid(1'b0),
+        .saxigp3_bready(1'b0),
+        .saxigp3_rdata(smartconnect_b1_M00_AXI_RDATA),
+        .saxigp3_rlast(smartconnect_b1_M00_AXI_RLAST),
+        .saxigp3_rready(smartconnect_b1_M00_AXI_RREADY),
+        .saxigp3_rresp(smartconnect_b1_M00_AXI_RRESP),
+        .saxigp3_rvalid(smartconnect_b1_M00_AXI_RVALID),
+        .saxigp3_wdata({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp3_wlast(1'b0),
+        .saxigp3_wstrb({1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1}),
+        .saxigp3_wvalid(1'b0),
+        .saxigp4_araddr(smartconnect_b2_M00_AXI_ARADDR),
+        .saxigp4_arburst(smartconnect_b2_M00_AXI_ARBURST),
+        .saxigp4_arcache(smartconnect_b2_M00_AXI_ARCACHE),
+        .saxigp4_arid({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp4_arlen(smartconnect_b2_M00_AXI_ARLEN),
+        .saxigp4_arlock(smartconnect_b2_M00_AXI_ARLOCK),
+        .saxigp4_arprot(smartconnect_b2_M00_AXI_ARPROT),
+        .saxigp4_arqos(smartconnect_b2_M00_AXI_ARQOS),
+        .saxigp4_arready(smartconnect_b2_M00_AXI_ARREADY),
+        .saxigp4_arsize(smartconnect_b2_M00_AXI_ARSIZE),
+        .saxigp4_aruser(smartconnect_b2_M00_AXI_ARUSER[0]),
+        .saxigp4_arvalid(smartconnect_b2_M00_AXI_ARVALID),
+        .saxigp4_awaddr({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp4_awburst({1'b0,1'b1}),
+        .saxigp4_awcache({1'b0,1'b0,1'b1,1'b1}),
+        .saxigp4_awid({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp4_awlen({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp4_awlock(1'b0),
+        .saxigp4_awprot({1'b0,1'b0,1'b0}),
+        .saxigp4_awqos({1'b0,1'b0,1'b0,1'b0}),
+        .saxigp4_awsize({1'b1,1'b0,1'b0}),
+        .saxigp4_awuser(1'b0),
+        .saxigp4_awvalid(1'b0),
+        .saxigp4_bready(1'b0),
+        .saxigp4_rdata(smartconnect_b2_M00_AXI_RDATA),
+        .saxigp4_rlast(smartconnect_b2_M00_AXI_RLAST),
+        .saxigp4_rready(smartconnect_b2_M00_AXI_RREADY),
+        .saxigp4_rresp(smartconnect_b2_M00_AXI_RRESP),
+        .saxigp4_rvalid(smartconnect_b2_M00_AXI_RVALID),
+        .saxigp4_wdata({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp4_wlast(1'b0),
+        .saxigp4_wstrb({1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1}),
+        .saxigp4_wvalid(1'b0),
+        .saxigp5_araddr(smartconnect_b3_M00_AXI_ARADDR),
+        .saxigp5_arburst(smartconnect_b3_M00_AXI_ARBURST),
+        .saxigp5_arcache(smartconnect_b3_M00_AXI_ARCACHE),
+        .saxigp5_arid({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp5_arlen(smartconnect_b3_M00_AXI_ARLEN),
+        .saxigp5_arlock(smartconnect_b3_M00_AXI_ARLOCK),
+        .saxigp5_arprot(smartconnect_b3_M00_AXI_ARPROT),
+        .saxigp5_arqos(smartconnect_b3_M00_AXI_ARQOS),
+        .saxigp5_arready(smartconnect_b3_M00_AXI_ARREADY),
+        .saxigp5_arsize(smartconnect_b3_M00_AXI_ARSIZE),
+        .saxigp5_aruser(smartconnect_b3_M00_AXI_ARUSER[0]),
+        .saxigp5_arvalid(smartconnect_b3_M00_AXI_ARVALID),
+        .saxigp5_awaddr({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp5_awburst({1'b0,1'b1}),
+        .saxigp5_awcache({1'b0,1'b0,1'b1,1'b1}),
+        .saxigp5_awid({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp5_awlen({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp5_awlock(1'b0),
+        .saxigp5_awprot({1'b0,1'b0,1'b0}),
+        .saxigp5_awqos({1'b0,1'b0,1'b0,1'b0}),
+        .saxigp5_awsize({1'b1,1'b0,1'b0}),
+        .saxigp5_awuser(1'b0),
+        .saxigp5_awvalid(1'b0),
+        .saxigp5_bready(1'b0),
+        .saxigp5_rdata(smartconnect_b3_M00_AXI_RDATA),
+        .saxigp5_rlast(smartconnect_b3_M00_AXI_RLAST),
+        .saxigp5_rready(smartconnect_b3_M00_AXI_RREADY),
+        .saxigp5_rresp(smartconnect_b3_M00_AXI_RRESP),
+        .saxigp5_rvalid(smartconnect_b3_M00_AXI_RVALID),
+        .saxigp5_wdata({1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0,1'b0}),
+        .saxigp5_wlast(1'b0),
+        .saxigp5_wstrb({1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1,1'b1}),
+        .saxigp5_wvalid(1'b0),
+        .saxihp0_fpd_aclk(clk_wiz_0_clk_out1),
+        .saxihp1_fpd_aclk(clk_wiz_0_clk_out1),
+        .saxihp2_fpd_aclk(clk_wiz_0_clk_out1),
+        .saxihp3_fpd_aclk(clk_wiz_0_clk_out1),
+        .saxihpc0_fpd_aclk(clk_wiz_0_clk_out1));
 endmodule

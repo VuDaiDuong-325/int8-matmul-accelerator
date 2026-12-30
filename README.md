@@ -1,67 +1,97 @@
-# INT8 GEMM Hardware Accelerator (Kria KV260 / KR260)
+# INT8 GEMM / GEMV64 Hybrid Hardware Accelerator (Kria KV260 / KR260)
 
-A Programmable Logic (PL) hardware accelerator for **INT8 matrix multiplication (`GEMM`)** on the AMD/Xilinx Zynq UltraScale+ MPSoC (Kria KV260 / KR260). It uses a $16 \times 16$ **Output-Stationary Systolic Array** running at **200 MHz** (peak **102.4 GOPS**) to accelerate dense linear layers in LLM and Audio-LLM inference.
+A Programmable Logic (PL) **Hybrid Dual-Engine** hardware accelerator for **INT8 matrix multiplication (`GEMM`)** and **streaming vector-matrix multiplication (`GEMV`)** on the AMD/Xilinx Zynq UltraScale+ MPSoC (Kria KV260 / KR260, `xck26-sfvc784-2LV-c`). Running at **250 MHz** (`HW_VERSION = 0x0009_0002`, `Level 3A v3.1`), it pairs a $16 \times 16$ **Output-Stationary Systolic Array** (peak **128.0 GOPS**) for compute-bound prefill/encoder layers with a **64-MAC 4-Port Streaming GEMV Engine** fed by `4×HP0..HP3` (`512-bit` wide) for memory-bound autoregressive LLM decode.
 
 ---
 
 ## Overview
 
-Given two row-major INT8 matrices $A_{M \times K}$ and $B_{K \times N}$ in DDR4 memory, an **AXI DataMover** streams matrix blocks into on-chip BRAM buffers. A hardware tiling engine computes $C = \mathrm{requant}(A \cdot B)$ in INT32 precision, applies per-channel requantization, and writes back the **INT8** output and/or raw **INT32** accumulators directly to DDR without CPU intervention.
+Given row-major INT8 activations $A_{M \times K}$ and weights $B_{K \times N}$ in DDR4 memory, the accelerator dynamically dispatches workloads across two hardware engines that share the same striped weight layout (`b_striped = 1`, zero extra CMA footprint) and the same per-channel requantization pipeline:
+
+1. **Compute-Bound Path ($M > 1$, Encoder & Prefill):** `axi_datamover_0` (`HPC0`) streams $256 \times 256 \times 256$ L2 blocks into double-buffered BRAM/URAM storage, feeding the $16 \times 16$ Output-Stationary Systolic Array (`256` DSP48E2 MACs/cycle @ `250 MHz` = **128.0 GOPS**).
+2. **Memory-Bound Path ($M = 1$, LLM Decode):** Four parallel AXI DataMovers (`axi_datamover_b0..b3` on `HP0..HP3`, `512-bit` aggregate width) stream 4-way striped weight banks directly into `gemv_engine_64mac` (`64` INT8 MACs/cycle @ `250 MHz`, saturating Kria KR260 DDR4-2133 read bandwidth).
 
 ```mermaid
 flowchart LR
-    DDR[(DDR4)] -- "MM2S (A, B, params)" --> DM[AXI DataMover]
-    DM --> AGU["L2 Tiling Engine<br/>(Ping-Pong BRAM)"]
-    AGU --> CORE["16x16 Systolic Array<br/>(Output-Stationary)"]
-    CORE --> ACC["INT32 Accumulator<br/>(UltraRAM)"]
-    ACC --> RS["Per-Channel Requant<br/>INT32 to INT8"]
-    RS --> DM
-    ACC -- "raw INT32" --> DM
-    DM -- "S2MM (C8 / C32)" --> DDR
-    PS["ARM Cortex-A53 PS"] -- "AXI4-Lite" --> REG[Control Registers]
+    DDR[(DDR4)] -- "HPC0 MM2S (A, B, params)" --> DM0[AXI DataMover 0]
+    DDR -- "HP0..HP3 MM2S (512-bit Striped B0..B3)" --> DMB["4x AXI DataMovers<br/>(b0..b3)"]
+    DM0 --> AGU["L2 Tiling AGU<br/>(Ping-Pong BRAM / URAM)"]
+    AGU --> CORE["16x16 Systolic Array<br/>(Output-Stationary @ 250 MHz)"]
+    CORE --> ACC["INT32 Accumulator<br/>(UltraRAM + OREG)"]
+    DMB --> GEMV["64-MAC Streaming GEMV<br/>(M=1 Decode @ 250 MHz)"]
+    ACC --> RS["Shared Per-Channel Requant<br/>INT32 to INT8 + Sat Flag"]
+    GEMV --> POST["GEMV Post-S2MM Writer"]
+    POST <--> RS
+    RS --> DM0
+    ACC -- "raw INT32" --> DM0
+    POST -- "C8 / C32" --> DM0
+    DM0 -- "HPC0 S2MM (C8 / C32 + Status)" --> DDR
+    PS["ARM Cortex-A53 PS"] -- "AXI4-Lite (12-bit, 4 KB)" --> REG["Control & Perf Registers<br/>(v3.1 Hardened)"]
     REG --> AGU
+    REG --> GEMV
 ```
 
-### Key Features
+### Key Features (`Level 3A v3.1` — `0x0009_0002 @ 250 MHz`)
 
-* **$16 \times 16$ Systolic Array:** 256 DSP48E2-based Output-Stationary PEs performing 256 INT8 MACs/cycle with INT32 accumulation (peak **102.4 GOPS** at 200 MHz).
-* **Arbitrary Matrix Dimensions:** Supports $M, K, N \in [1, 1\,048\,575]$ with automatic hardware zero-padding and boundary masking (only DDR row strides require 16-byte alignment).
-* **Two-Level Tiling & Ping-Pong Buffering:** Streams $256 \times 256 \times 256$ L2 blocks from DDR into double-buffered BRAMs while computing $16 \times 16 \times k_{\text{dim}}$ tiles in the systolic array.
-* **Per-Channel Requantization & Raw INT32 Output:** Hardware `bias / mult / shift / zp` scaling per output column (`mode=1`), raw INT32 accumulator write-back (`mode=2`), or both (`mode=3`).
-* **Zero-Copy CMA DMA-BUF Driver:** Allocates contiguous cacheable DDR buffers via `/dev/dma_heap/reserved` with user-space ARMv8 cache maintenance (`dc cvac` / `dc civac`).
+* **Hybrid Dual-Engine Architecture:** $16 \times 16$ Output-Stationary Systolic Array (**128.0 GOPS** peak) + 64-MAC 4-Port Streaming GEMV (**64** MACs/cycle across `HP0..HP3`), sharing weight memory (`b_striped`) and the 64-DSP per-channel requantization unit (`385` DSP48E2 total).
+* **Arbitrary Matrix Dimensions:** Supports $M, K, N \in [1, 1\,048\,575]$ with automatic hardware zero-padding and boundary `TKEEP` masking (only DDR row strides require 16-byte alignment).
+* **Hardened AMBA AXI4-Lite & DMA Error Handling (`v3.1`):**
+  * Full `B`/`R` back-pressure compliance (`!VALID || READY` handshake slots), uniform 4-lane `S_AXI_WSTRB[3:0]` byte enables, `BUSY`-gated config/start protection (returns `OKAY` without hanging AXI), and 12-bit (`4 KB`) non-aliasing address decode.
+  * S2MM AXI4-MM error propagation (`SLVERR` / `DECERR` / `INTERR`) into `CTRL[3]` (`err_o`) on both the 16×16 GEMM and 64-MAC GEMV paths.
+  * 5 hardware performance counters (`0x44..0x54`) and per-row saturation tracking (`sat_status`, `sat_row_mask`).
+* **Zero-Copy CMA DMA-BUF Driver (`kr260_npu_driver.h`):** Allocates contiguous cacheable DDR buffers via `/dev/dma_heap/reserved` with user-space ARMv8 cache maintenance (`dc cvac` / `dc civac`), `dsb sy` barriers, `BUSY` guards, and strict `2 GiB DDR_LOW` physical address enforcement.
+
+---
+
+## Vivado 2025.2 Implementation Summary (`xck26-sfvc784-2LV-c @ 250 MHz`)
+
+Built cleanly in **Vivado 2025.2** (`Vivado Synthesis Defaults` + `Performance_ExplorePostRoutePhysOpt`) with **`0` errors, `0` critical warnings, and `0` warnings at `write_bitstream`**:
+
+| Metric | Value (`Level 3A v3.1`, `0x0009_0002`) | Utilization / Margin |
+| :--- | :---: | :---: |
+| **Target Clock Frequency (`pl_clk` via MMCM)** | **250.000 MHz** (`4.000 ns` period) | **WNS = `+0.026 ns`** (`TNS = 0.000 ns`, `0` failing) |
+| **Hold / Pulse-Width Slack** | **WHS = `+0.010 ns`** / **WPWS = `+0.500 ns`** | `THS = 0.000 ns` / `TPWS = 0.000 ns` |
+| **CLB LUTs / Registers (FF)** | `34,657` LUTs / `53,769` FFs | `29.59%` LUT / `22.95%` FF |
+| **DSP48E2 Slices** | `385` / `1,248` | `30.85%` |
+| **Block RAM (36 Kb) / UltraRAM (288 Kb)** | `104.5` BRAM / `20` URAM | `72.57%` BRAM / `31.25%` URAM |
+| **Vivado Post-Route On-Chip Power / Tj** | **`4.444 W`** (`Tj = 35.3°C`) | `0` `write_bitstream` warnings |
+
+### Rebuilding the Vivado Project from Source (Batch TCL)
+
+```bash
+vivado -mode batch -source scripts/create_project.tcl
+```
+
+This creates a portable Project Mode workspace in `vivado_proj/gemm_accelerator.xpr` referencing all 18 Verilog-2001 RTL modules in `hardware/rtl_ip/`, all 5 SystemVerilog testbenches in `hardware/sim/testbench/`, and the portable Block Design script `hardware/system/Block_design/gemm_system.tcl`.
 
 ---
 
 ## Design Verification (SystemVerilog Testplan & Simulation)
 
-Prior to on-board FPGA deployment, the RTL hierarchy is verified bottom-up in **Vivado Simulator (`xsim`)** using 4 self-checking **SystemVerilog** testbenches paired with structured CSV verification plans (**62 test cases** covering arithmetic corners, protocol assertions, back-pressure, and canary memory guards):
+Prior to on-board FPGA deployment, the entire RTL hierarchy is linted (`0` errors / `0` warnings under strict Verilog-2001 rules) and verified bottom-up in **Vivado Simulator (`xsim 2025.2`)** using **5 self-checking SystemVerilog testbenches** (**77 unique test cases**, **`100%` PASS / `0` errors**):
 
-| Testbench (`hardware/sim/testbench/`) | Verification Plan (`hardware/sim/testplan/`) | Target DUT (`hardware/rtl_ip/`) | Test Cases | Key Verification Scope & Simulation Result (`xsim`) |
+| Testbench (`hardware/sim/testbench/`) | Verification Plan (`hardware/sim/testplan/`) | Target DUT (`hardware/rtl_ip/`) | Test Cases | Key Verification Scope & Simulation Result (`xsim 2025.2`) |
 | :--- | :--- | :--- | :-: | :--- |
-| [`tb_requant_pc.sv`](hardware/sim/testbench/tb_requant_pc.sv) | [`tb_requant_pc_vp.csv`](hardware/sim/testplan/tb_requant_pc_vp.csv) | `int32_int8_requant_pc` (`int32_int8_rescale.v`) | **16** (`RQ_001..016`) | 7-cycle latency, 33b/65b signed overflow, `shift=0/1/62`, 0.5-LSB round-half-up, saturation clamp $[-128, 127]$. **PASS (`0` errors / 1.61M lane ops)** |
-| [`tb_axil_regs.sv`](hardware/sim/testbench/tb_axil_regs.sv) | [`tb_axil_regs_vp.csv`](hardware/sim/testplan/tb_axil_regs_vp.csv) | `gemm_l2_axi_lite_regs` (`gemm_l2_axi_lite_regs.v`) | **14** (`AXL_001..014`) | Reset defaults, RO/bit-masking, `WSTRB[0]` gating, 1-cycle `start_o`, Clear-on-Read `done_sticky`/`irq_o`, AW/W/RREADY stalls. **PASS (`0` errors / 10.2K txns)** |
-| [`tb_gemm_compute_core.sv`](hardware/sim/testbench/tb_gemm_compute_core.sv) | [`tb_gemm_compute_core_vp.csv`](hardware/sim/testplan/tb_gemm_compute_core_vp.csv) | `gemm_compute_core` (+ 7 submodules) | **16** (`CC_001..016`) | Diagonal skew wavefront, $K=4096$ signed extremes, `MIN_PERIOD=48` guard, zero-bubble ping-pong chaining, FIFO C high-water stall. **PASS (`0` errors / 134 blocks)** |
-| [`tb_gemm_top_l2.sv`](hardware/sim/testbench/tb_gemm_top_l2.sv) | [`tb_gemm_top_l2_vp.csv`](hardware/sim/testplan/tb_gemm_top_l2_vp.csv) | `gemm_top_l2` (`l2_tiling_agu.v`) + `gemm_l2_axi_lite_regs` | **16** (`TOP_001..016`) | All 3 output modes, 14 invalid-config error checks (`err_o`), odd $M/K/N$ padding/tkeep with `0xAA/0xCC` canary guards, 3D tiling, 5-channel DMA back-pressure. **PASS (`0` errors / 69 jobs)** |
+| [`tb_requant_pc.sv`](hardware/sim/testbench/tb_requant_pc.sv) | [`tb_requant_pc_vp.csv`](hardware/sim/testplan/tb_requant_pc_vp.csv) | `int32_int8_requant_pc` (`int32_int8_rescale.v`) | **17** (`RQ_001..017`) | 7-cycle latency, 33b/65b signed overflow, `shift=0/1/62`, 0.5-LSB round-half-up, symmetric saturation `sat_sym_i` & `out_sat_o`. **PASS (`0` errors)** |
+| [`tb_axil_regs.sv`](hardware/sim/testbench/tb_axil_regs.sv) | [`tb_axil_regs_vp.csv`](hardware/sim/testplan/tb_axil_regs_vp.csv) | `gemm_l2_axi_lite_regs` (`gemm_l2_axi_lite_regs.v`) | **19** (`AXL_001..019`) | Full 4-lane `WSTRB[3:0]`, stalled `B`/`R` back-pressure, `BUSY` config/start lock, 12-bit 4 KB non-aliasing, Clear-on-Read `done_sticky`/`irq_o` (3 seeds). **PASS (`0` errors)** |
+| [`tb_gemm_compute_core.sv`](hardware/sim/testbench/tb_gemm_compute_core.sv) | [`tb_gemm_compute_core_vp.csv`](hardware/sim/testplan/tb_gemm_compute_core_vp.csv) | `gemm_compute_core` (+ 7 submodules) | **16** (`CC_001..016`) | Diagonal skew wavefront, $K=4096$ signed extremes, `MIN_PERIOD=48` guard, zero-bubble ping-pong chaining, `core_run_o`, FIFO C back-pressure. **PASS (`0` errors)** |
+| [`tb_gemv_engine_64mac.sv`](hardware/sim/testbench/tb_gemv_engine_64mac.sv) | — | `gemv_engine_64mac` + `gemv_mac_lane` | **6** | 4-port parallel striped `B0..B3` streaming, arbitrary $K/N$ tails, asymmetric DMA stalls, signed extremes. **PASS (`0` errors)** |
+| [`tb_gemm_top_l2.sv`](hardware/sim/testbench/tb_gemm_top_l2.sv) | [`tb_gemm_top_l2_vp.csv`](hardware/sim/testplan/tb_gemm_top_l2_vp.csv) | `gemm_top_l2` (`l2_tiling_agu.v` + `gemv_engine_64mac.v` + `gemv_post_s2mm.v`) + `gemm_l2_axi_lite_regs` | **19** (`TOP_001..019`) | All 3 output modes, GEMM + GEMV64 striped mode, invalid-config checks, odd $M/K/N$ canary guards, multi-channel DMA stalls, `TOP_019` S2MM `DECERR`/`SLVERR` & recovery. **PASS (`0` errors)** |
 
 ---
 
-## On-Board Verification & Benchmark Results (`Kria KR260 @ 200 MHz`)
+## On-Board Verification & Benchmark Results (`Kria KR260 @ 250 MHz`, `v3.1`)
 
-Measured directly on the **Xilinx Kria KR260** (`sudo ./gemm_test --sweep`, `mode=3` verifying both **INT8** and **raw INT32** outputs against the CPU reference, edge-biased random inputs in $[-128, 127]$, `seed=42`). **PASS** indicates a 100% bit-exact match on all output elements and untouched DDR padding bytes.
+> **Status:** `***` denotes values pending final on-board KR260 re-measurement using the `Level 3A v3.1` (`0x0009_0002 @ 250 MHz`) bitstream (`sudo ./gemm_test --sweep`, `mode=3` verifying both **INT8** and **raw INT32** outputs against the CPU reference, `seed=42`).
 
 | Case | Matrix Shape ($M \times K \times N$) | $k_{\text{dim}}$ | CPU Ref (ms) | Transfer In (ms) | HW Exec (ms) | Transfer Out (ms) | Total HW (ms) | HW Throughput (GOPS) | Speedup (Total / Compute) | Status |
 | :-: | :--- | :-: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :-: |
-| 1 | `1 x 1 x 1` | 32 | 0.010 | 0.004 | 0.002 | 0.001 | 0.007 | 0.0008 | **1.49x / 4.24x** | **PASS** |
-| 2 | `256 x 256 x 256` | 128 | 67.492 | 0.041 | 0.809 | 0.412 | 1.262 | **41.45** | **53.48x / 83.38x** | **PASS** |
-| 3 | `512 x 512 x 512` | 128 | 522.766 | 0.274 | 4.297 | 1.719 | 6.290 | **62.47** | **83.11x / 121.65x** | **PASS** |
-| 4 | `17 x 33 x 19` | 64 | 0.061 | 0.002 | 0.009 | 0.003 | 0.014 | 2.25 | **4.27x / 6.42x** | **PASS** |
-| 5 | `257 x 257 x 257` | 64 | 67.691 | 0.046 | 0.979 | 0.201 | 1.226 | **34.68** | **55.23x / 69.14x** | **PASS** |
-| 6 | `2048 x 32 x 2048` | 32 | 736.532 | 0.134 | 30.637 | 30.293 | 61.064 | 8.76 | **12.06x / 24.04x** | **PASS** |
-
-<p align="center">
-  <img src="docs/images/sweep_result.png" alt="gemm_test --sweep on Kria KR260" width="100%"><br>
-  <em>On-board execution of <code>sudo ./gemm_test --sweep</code> on Kria KR260 (6/6 bit-exact PASS, up to 62.47 GOPS and 121.65x compute speedup in simultaneous INT8 + INT32 mode).</em>
-</p>
+| 1 | `1 x 1 x 1` | 32 | `***` | `***` | `***` | `***` | `***` | `***` | `***` | `***` |
+| 2 | `256 x 256 x 256` | 128 | `***` | `***` | `***` | `***` | `***` | `***` | `***` | `***` |
+| 3 | `512 x 512 x 512` | 128 | `***` | `***` | `***` | `***` | `***` | `***` | `***` | `***` |
+| 4 | `17 x 33 x 19` | 64 | `***` | `***` | `***` | `***` | `***` | `***` | `***` | `***` |
+| 5 | `257 x 257 x 257` | 64 | `***` | `***` | `***` | `***` | `***` | `***` | `***` | `***` |
+| 6 | `2048 x 32 x 2048` | 32 | `***` | `***` | `***` | `***` | `***` | `***` | `***` | `***` |
 
 ---
 
@@ -72,17 +102,21 @@ int8-matmul-accelerator/
 ├── LICENSE
 ├── README.md
 ├── docs/
-│   └── images/                # On-board KR260 benchmark screenshots
+│   └── images/                        # On-board KR260 benchmark screenshots
+├── scripts/
+│   └── create_project.tcl             # Portable Vivado 2025.2 project builder (xck26 / KR260 @ 250 MHz)
 ├── hardware/
-│   ├── rtl_ip/                # Verilog RTL core (Systolic Array, L2 Tiling AGU, Requant, AXI-Lite)
+│   ├── rtl_ip/                        # 18 Verilog-2001 RTL modules (16x16 OS GEMM + 64-MAC GEMV + Shared Requant + AXI-Lite)
 │   ├── sim/
-│   │   ├── testplan/          # CSV verification plans (*_vp.csv, 62 test cases across 4 modules)
-│   │   └── testbench/         # Self-checking SystemVerilog testbenches for Vivado xsim
+│   │   ├── testplan/                  # CSV verification plans (*_vp.csv, 1-to-1 Test_ID traceable)
+│   │   └── testbench/                 # 5 self-checking SystemVerilog testbenches (77 tests, Vivado xsim)
 │   └── system/
-│       └── Block_design/      # Vivado Block Design (.bd, .tcl) and top-level system wrappers
+│       ├── gemm_system.v              # Synthesized Block Design netlist
+│       ├── gemm_system_wrapper.v      # Top-level HDL wrapper
+│       └── Block_design/              # Vivado Block Design (gemm_system.bd, gemm_system.bda, gemm_system.tcl)
 └── software/
-    ├── drivers/               # User-space CMA DMA-BUF (/dev/dma_heap) and /dev/mem NPU drivers
-    └── benchmarks/            # On-board C verification suites and DDR bandwidth probes
+    ├── drivers/                       # User-space CMA DMA-BUF (/dev/dma_heap) and /dev/mem NPU drivers (v3.1)
+    └── benchmarks/                    # On-board C verification suites (gemm_test, regver) and DDR bandwidth probes
 ```
 
 ---

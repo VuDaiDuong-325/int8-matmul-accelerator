@@ -71,6 +71,15 @@ static inline void npu_cache_clean(const void *p, size_t n) { (void)p; (void)n; 
 static inline void npu_cache_flush_inv(const void *p, size_t n) { (void)p; (void)n; }
 #endif
 
+// System-wide data synchronization barrier (ARMv8: dsb sy truoc/sau MMIO START/DONE voi PL DMA)
+static inline void npu_dsb_sy(void) {
+#if defined(__aarch64__)
+    __asm__ volatile("dsb sy" ::: "memory");
+#else
+    __sync_synchronize();
+#endif
+}
+
 // ---- Dia chi phan cung (sua theo Vivado Address Editor / device-tree cua ban) ----
 #ifndef NPU_CTRL_BASE
 #define NPU_CTRL_BASE   0xA0000000UL
@@ -88,12 +97,30 @@ static inline void npu_cache_flush_inv(const void *p, size_t n) { (void)p; (void
 // ---- Register map (chi so word = offset/4) ----
 enum {
     NPU_REG_M = 0x00 / 4, NPU_REG_N = 0x04 / 4, NPU_REG_K = 0x08 / 4, NPU_REG_KDIM = 0x0C / 4,
+    NPU_REG_FLAGS = 0x10 / 4,
     NPU_REG_BASE_A = 0x14 / 4, NPU_REG_BASE_B = 0x18 / 4, NPU_REG_BASE_C = 0x1C / 4,
     NPU_REG_LDC = 0x20 / 4, NPU_REG_OUT_MODE = 0x24 / 4, NPU_REG_BASE_P = 0x28 / 4,
     NPU_REG_CTRL = 0x2C / 4,
     NPU_REG_LDA = 0x30 / 4, NPU_REG_LDB = 0x34 / 4, NPU_REG_BASE_C32 = 0x38 / 4,
-    NPU_REG_LDC32 = 0x3C / 4, NPU_REG_VERSION = 0x40 / 4
+    NPU_REG_LDC32 = 0x3C / 4, NPU_REG_VERSION = 0x40 / 4,
+    // Tier 1 (HW_VERSION >= 0x0007_0001): Perf Counters & Saturation Status
+    NPU_REG_PERF_BUSY = 0x44 / 4, NPU_REG_PERF_FETCH_B = 0x48 / 4,
+    NPU_REG_PERF_WAIT_GBUF = 0x4C / 4, NPU_REG_PERF_DRAIN = 0x50 / 4,
+    NPU_REG_PERF_CORE_RUN = 0x54 / 4, NPU_REG_SAT_STATUS = 0x58 / 4,
+    NPU_REG_SAT_MASK0 = 0x60 / 4,
+    // Level 2 Option 2B (HW_VERSION >= 0x0008_0001): 4-Port Striped B Base Addresses
+    NPU_REG_BASE_B1 = 0x80 / 4, NPU_REG_BASE_B2 = 0x84 / 4, NPU_REG_BASE_B3 = 0x88 / 4
 };
+#define NPU_HW_VER_TIER1   0x00070001u
+#define NPU_HW_VER_TIER2   0x00080001u
+#define NPU_HW_VER_TIER3   0x00090001u
+#define NPU_HW_VER_TIER3_1 0x00090002u
+#define NPU_FLAG_B_PACKED  0x1u   // 0x10 bit0: B dong goi theo block 64KB (nb, kb)
+#define NPU_FLAG_SAT_SYM   0x2u   // 0x10 bit1: bao hoa doi xung [-127, 127] (P1.5)
+#define NPU_FLAG_GEMV_MODE 0x4u   // 0x10 bit2: Level 2 64-MAC Streaming GEMV qua 4xHP0..HP3 (M=1)
+#define NPU_FLAG_B_STRIPED 0x8u   // 0x10 bit3: Level 2 16x16 Prefill doc chung bo cuc 4-port B0..B3
+#define NPU_SAT_ANY       0x80000000u
+#define NPU_SAT_CNT_MASK  0x00FFFFFFu
 #define NPU_CTRL_START  0x1u
 #define NPU_ST_BUSY     0x2u
 #define NPU_ST_DONE     0x4u    // sticky, doc la xoa
@@ -231,8 +258,8 @@ static inline int npu_open(npu_t *d) {
     free(ent);
     if (!good) { fprintf(stderr, "[npu] buffer KHONG lien tuc hoac pagemap khong cho PFN (phai chay bang root)\n"); npu_close(d); return -1; }
     d->ddr_pa = pfn0 << 12;
-    if (d->ddr_pa + len > (1ULL << 32)) {
-        fprintf(stderr, "[npu] buffer o 0x%llx vuot 4 GiB: thanh ghi DMA 32 bit khong toi duoc\n", (unsigned long long)d->ddr_pa);
+    if (d->ddr_pa + len > 0x80000000ULL) {
+        fprintf(stderr, "[npu] buffer o 0x%llx vuot 2 GiB (DDR_LOW 0x00000000-0x7FFFFFFF): PL DMA khong truy cap duoc\n", (unsigned long long)d->ddr_pa);
         npu_close(d); return -1;
     }
     npu_cache_flush_inv(d->ddr, len);                    // dam bao khong con dong cache ban nao cua buffer (do memset o tren)
@@ -242,7 +269,7 @@ static inline int npu_open(npu_t *d) {
     if (d->fd < 0) { perror("[npu] open /dev/mem (can sudo)"); npu_close(d); return -1; }
     d->regs = (volatile uint32_t *)mmap(NULL, 0x1000, PROT_READ | PROT_WRITE, MAP_SHARED, d->fd, NPU_CTRL_BASE);
     if (d->regs == (volatile uint32_t *)MAP_FAILED) { perror("[npu] mmap regs"); d->regs = NULL; npu_close(d); return -1; }
-    fprintf(stderr, "[npu] dmaheap: %zu MB tai PA 0x%llx-0x%llx (lien tuc, <4GiB)%s\n", mb, (unsigned long long)d->ddr_pa,
+    fprintf(stderr, "[npu] dmaheap: %zu MB tai PA 0x%llx-0x%llx (lien tuc, <2GiB DDR_LOW)%s\n", mb, (unsigned long long)d->ddr_pa,
             (unsigned long long)(d->ddr_pa + len - 1),
 #ifdef NPU_COHERENT
             ", coherent: khong bao tri cache"
@@ -344,8 +371,19 @@ static inline int npu_run(npu_t *d, const npu_layout_t *l, uint32_t M, uint32_t 
                           uint32_t kdim, uint32_t mode, double timeout_s) {
     uint64_t pa = d->ddr_pa;
     if (kdim == NPU_KDIM_AUTO) kdim = npu_pick_kdim(K);
+    // Dam bao NPU ranh truoc khi ghi thanh ghi cau hinh (v3.1 HW bo qua ghi cfg khi busy=1)
+    {
+        double tw = npu_now();
+        while (d->regs[NPU_REG_CTRL] & NPU_ST_BUSY) {
+            if (npu_now() - tw > 0.005) {
+                fprintf(stderr, "[npu] BUSY: PL van dang chay truoc khi nap lenh moi (ctrl=0x%x)\n", d->regs[NPU_REG_CTRL]);
+                return -3;
+            }
+        }
+    }
     d->regs[NPU_REG_M] = M;   d->regs[NPU_REG_N] = N;   d->regs[NPU_REG_K] = K;
     d->regs[NPU_REG_KDIM] = kdim;
+    if (d->regs[NPU_REG_VERSION] >= NPU_HW_VER_TIER1) d->regs[NPU_REG_FLAGS] = 0u;
     d->regs[NPU_REG_BASE_A]   = (uint32_t)(pa + l->off_a);
     d->regs[NPU_REG_BASE_B]   = (uint32_t)(pa + l->off_b);
     d->regs[NPU_REG_BASE_C]   = (uint32_t)(pa + l->off_c);
@@ -360,7 +398,7 @@ static inline int npu_run(npu_t *d, const npu_layout_t *l, uint32_t M, uint32_t 
     npu_cache_clean(d->ddr + l->off_p, (size_t)N * sizeof(npu_qparam_t));
     if (mode & NPU_OUT_INT8)  npu_cache_flush_inv(d->ddr + l->off_c,   (size_t)M * l->ldc);
     if (mode & NPU_OUT_INT32) npu_cache_flush_inv(d->ddr + l->off_c32, (size_t)M * l->ldc32);
-    __sync_synchronize();
+    npu_dsb_sy();
 
     double t0 = npu_now();
     d->regs[NPU_REG_CTRL] = NPU_CTRL_START;
@@ -371,7 +409,7 @@ static inline int npu_run(npu_t *d, const npu_layout_t *l, uint32_t M, uint32_t 
         st = d->regs[NPU_REG_CTRL];
         if (npu_now() - t0 > timeout_s) { fprintf(stderr, "[npu] TIMEOUT (status=0x%x)\n", st); return -2; }
     } while (!(st & (NPU_ST_DONE | NPU_ST_ERR)));
-    __sync_synchronize();
+    npu_dsb_sy();
     d->last_hw_ms = (npu_now() - t0) * 1e3;
     // NPU da ghi C xuong DDR: bo cac dong cache cu (co the do doc/prefetch truoc do) de CPU doc dung du lieu moi.
     if (mode & NPU_OUT_INT8)  npu_cache_flush_inv(d->ddr + l->off_c,   (size_t)M * l->ldc);

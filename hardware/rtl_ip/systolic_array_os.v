@@ -1,4 +1,5 @@
 `timescale 1ns / 1ps
+`default_nettype none
 //////////////////////////////////////////////////////////////////////////////////
 // Company: 
 // Engineer: 
@@ -102,3 +103,4 @@ module systolic_array_os #(
     assign mac_done_trigger_o = mac_vld_w[ARRAY_SIZE-1][ARRAY_SIZE-1];
 
 endmodule
+`default_nettype wire

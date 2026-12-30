@@ -15,10 +15,17 @@
       "gemm_l2_axi_lite_regs_0": "",
       "zynq_ultra_ps_e_0": "",
       "axi_datamover_0": "",
+      "axi_datamover_b0": "",
+      "smartconnect_b0": "",
+      "axi_datamover_b1": "",
+      "smartconnect_b1": "",
+      "axi_datamover_b2": "",
+      "smartconnect_b2": "",
+      "axi_datamover_b3": "",
+      "smartconnect_b3": "",
       "xlconcat_0": "",
       "rst_ps8_0_99M": "",
       "smartconnect_0": "",
-      "smartconnect_1": "",
       "axi_smc": "",
       "clk_wiz_0": ""
     },
@@ -74,7 +81,7 @@
                 "value_src": "constant"
               },
               "FREQ_HZ": {
-                "value": "199998000",
+                "value": "249997500",
                 "value_src": "ip_prop"
               },
               "PHASE": {
@@ -104,6 +111,558 @@
               "TREADY": {
                 "physical_name": "mm2s_tready",
                 "direction": "O"
+              }
+            }
+          },
+          "mm2s_b0": {
+            "mode": "Slave",
+            "vlnv_bus_definition": "xilinx.com:interface:axis:1.0",
+            "vlnv": "xilinx.com:interface:axis_rtl:1.0",
+            "parameters": {
+              "TDATA_NUM_BYTES": {
+                "value": "16",
+                "value_src": "auto"
+              },
+              "TDEST_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "TID_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "TUSER_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TREADY": {
+                "value": "1",
+                "value_src": "constant"
+              },
+              "HAS_TSTRB": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TKEEP": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TLAST": {
+                "value": "1",
+                "value_src": "constant"
+              },
+              "FREQ_HZ": {
+                "value": "249997500",
+                "value_src": "ip_prop"
+              },
+              "PHASE": {
+                "value": "0.0",
+                "value_src": "ip_prop"
+              },
+              "CLK_DOMAIN": {
+                "value": "gemm_system_clk_wiz_0_0_clk_out1",
+                "value_src": "default_prop"
+              }
+            },
+            "port_maps": {
+              "TDATA": {
+                "physical_name": "mm2s_b0_tdata",
+                "direction": "I",
+                "left": "127",
+                "right": "0"
+              },
+              "TLAST": {
+                "physical_name": "mm2s_b0_tlast",
+                "direction": "I"
+              },
+              "TVALID": {
+                "physical_name": "mm2s_b0_tvalid",
+                "direction": "I"
+              },
+              "TREADY": {
+                "physical_name": "mm2s_b0_tready",
+                "direction": "O"
+              }
+            }
+          },
+          "mm2s_b0_cmd": {
+            "mode": "Master",
+            "vlnv_bus_definition": "xilinx.com:interface:axis:1.0",
+            "vlnv": "xilinx.com:interface:axis_rtl:1.0",
+            "parameters": {
+              "TDATA_NUM_BYTES": {
+                "value": "9",
+                "value_src": "constant"
+              },
+              "TDEST_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "TID_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "TUSER_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TREADY": {
+                "value": "1",
+                "value_src": "constant"
+              },
+              "HAS_TSTRB": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TKEEP": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TLAST": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "FREQ_HZ": {
+                "value": "249997500",
+                "value_src": "ip_prop"
+              },
+              "PHASE": {
+                "value": "0.0",
+                "value_src": "ip_prop"
+              },
+              "CLK_DOMAIN": {
+                "value": "gemm_system_clk_wiz_0_0_clk_out1",
+                "value_src": "default_prop"
+              }
+            },
+            "port_maps": {
+              "TDATA": {
+                "physical_name": "mm2s_b0_cmd_tdata",
+                "direction": "O",
+                "left": "71",
+                "right": "0"
+              },
+              "TVALID": {
+                "physical_name": "mm2s_b0_cmd_tvalid",
+                "direction": "O"
+              },
+              "TREADY": {
+                "physical_name": "mm2s_b0_cmd_tready",
+                "direction": "I"
+              }
+            }
+          },
+          "mm2s_b1": {
+            "mode": "Slave",
+            "vlnv_bus_definition": "xilinx.com:interface:axis:1.0",
+            "vlnv": "xilinx.com:interface:axis_rtl:1.0",
+            "parameters": {
+              "TDATA_NUM_BYTES": {
+                "value": "16",
+                "value_src": "auto"
+              },
+              "TDEST_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "TID_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "TUSER_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TREADY": {
+                "value": "1",
+                "value_src": "constant"
+              },
+              "HAS_TSTRB": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TKEEP": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TLAST": {
+                "value": "1",
+                "value_src": "constant"
+              },
+              "FREQ_HZ": {
+                "value": "249997500",
+                "value_src": "ip_prop"
+              },
+              "PHASE": {
+                "value": "0.0",
+                "value_src": "ip_prop"
+              },
+              "CLK_DOMAIN": {
+                "value": "gemm_system_clk_wiz_0_0_clk_out1",
+                "value_src": "default_prop"
+              }
+            },
+            "port_maps": {
+              "TDATA": {
+                "physical_name": "mm2s_b1_tdata",
+                "direction": "I",
+                "left": "127",
+                "right": "0"
+              },
+              "TLAST": {
+                "physical_name": "mm2s_b1_tlast",
+                "direction": "I"
+              },
+              "TVALID": {
+                "physical_name": "mm2s_b1_tvalid",
+                "direction": "I"
+              },
+              "TREADY": {
+                "physical_name": "mm2s_b1_tready",
+                "direction": "O"
+              }
+            }
+          },
+          "mm2s_b1_cmd": {
+            "mode": "Master",
+            "vlnv_bus_definition": "xilinx.com:interface:axis:1.0",
+            "vlnv": "xilinx.com:interface:axis_rtl:1.0",
+            "parameters": {
+              "TDATA_NUM_BYTES": {
+                "value": "9",
+                "value_src": "constant"
+              },
+              "TDEST_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "TID_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "TUSER_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TREADY": {
+                "value": "1",
+                "value_src": "constant"
+              },
+              "HAS_TSTRB": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TKEEP": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TLAST": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "FREQ_HZ": {
+                "value": "249997500",
+                "value_src": "ip_prop"
+              },
+              "PHASE": {
+                "value": "0.0",
+                "value_src": "ip_prop"
+              },
+              "CLK_DOMAIN": {
+                "value": "gemm_system_clk_wiz_0_0_clk_out1",
+                "value_src": "default_prop"
+              }
+            },
+            "port_maps": {
+              "TDATA": {
+                "physical_name": "mm2s_b1_cmd_tdata",
+                "direction": "O",
+                "left": "71",
+                "right": "0"
+              },
+              "TVALID": {
+                "physical_name": "mm2s_b1_cmd_tvalid",
+                "direction": "O"
+              },
+              "TREADY": {
+                "physical_name": "mm2s_b1_cmd_tready",
+                "direction": "I"
+              }
+            }
+          },
+          "mm2s_b2": {
+            "mode": "Slave",
+            "vlnv_bus_definition": "xilinx.com:interface:axis:1.0",
+            "vlnv": "xilinx.com:interface:axis_rtl:1.0",
+            "parameters": {
+              "TDATA_NUM_BYTES": {
+                "value": "16",
+                "value_src": "auto"
+              },
+              "TDEST_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "TID_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "TUSER_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TREADY": {
+                "value": "1",
+                "value_src": "constant"
+              },
+              "HAS_TSTRB": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TKEEP": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TLAST": {
+                "value": "1",
+                "value_src": "constant"
+              },
+              "FREQ_HZ": {
+                "value": "249997500",
+                "value_src": "ip_prop"
+              },
+              "PHASE": {
+                "value": "0.0",
+                "value_src": "ip_prop"
+              },
+              "CLK_DOMAIN": {
+                "value": "gemm_system_clk_wiz_0_0_clk_out1",
+                "value_src": "default_prop"
+              }
+            },
+            "port_maps": {
+              "TDATA": {
+                "physical_name": "mm2s_b2_tdata",
+                "direction": "I",
+                "left": "127",
+                "right": "0"
+              },
+              "TLAST": {
+                "physical_name": "mm2s_b2_tlast",
+                "direction": "I"
+              },
+              "TVALID": {
+                "physical_name": "mm2s_b2_tvalid",
+                "direction": "I"
+              },
+              "TREADY": {
+                "physical_name": "mm2s_b2_tready",
+                "direction": "O"
+              }
+            }
+          },
+          "mm2s_b2_cmd": {
+            "mode": "Master",
+            "vlnv_bus_definition": "xilinx.com:interface:axis:1.0",
+            "vlnv": "xilinx.com:interface:axis_rtl:1.0",
+            "parameters": {
+              "TDATA_NUM_BYTES": {
+                "value": "9",
+                "value_src": "constant"
+              },
+              "TDEST_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "TID_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "TUSER_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TREADY": {
+                "value": "1",
+                "value_src": "constant"
+              },
+              "HAS_TSTRB": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TKEEP": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TLAST": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "FREQ_HZ": {
+                "value": "249997500",
+                "value_src": "ip_prop"
+              },
+              "PHASE": {
+                "value": "0.0",
+                "value_src": "ip_prop"
+              },
+              "CLK_DOMAIN": {
+                "value": "gemm_system_clk_wiz_0_0_clk_out1",
+                "value_src": "default_prop"
+              }
+            },
+            "port_maps": {
+              "TDATA": {
+                "physical_name": "mm2s_b2_cmd_tdata",
+                "direction": "O",
+                "left": "71",
+                "right": "0"
+              },
+              "TVALID": {
+                "physical_name": "mm2s_b2_cmd_tvalid",
+                "direction": "O"
+              },
+              "TREADY": {
+                "physical_name": "mm2s_b2_cmd_tready",
+                "direction": "I"
+              }
+            }
+          },
+          "mm2s_b3": {
+            "mode": "Slave",
+            "vlnv_bus_definition": "xilinx.com:interface:axis:1.0",
+            "vlnv": "xilinx.com:interface:axis_rtl:1.0",
+            "parameters": {
+              "TDATA_NUM_BYTES": {
+                "value": "16",
+                "value_src": "auto"
+              },
+              "TDEST_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "TID_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "TUSER_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TREADY": {
+                "value": "1",
+                "value_src": "constant"
+              },
+              "HAS_TSTRB": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TKEEP": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TLAST": {
+                "value": "1",
+                "value_src": "constant"
+              },
+              "FREQ_HZ": {
+                "value": "249997500",
+                "value_src": "ip_prop"
+              },
+              "PHASE": {
+                "value": "0.0",
+                "value_src": "ip_prop"
+              },
+              "CLK_DOMAIN": {
+                "value": "gemm_system_clk_wiz_0_0_clk_out1",
+                "value_src": "default_prop"
+              }
+            },
+            "port_maps": {
+              "TDATA": {
+                "physical_name": "mm2s_b3_tdata",
+                "direction": "I",
+                "left": "127",
+                "right": "0"
+              },
+              "TLAST": {
+                "physical_name": "mm2s_b3_tlast",
+                "direction": "I"
+              },
+              "TVALID": {
+                "physical_name": "mm2s_b3_tvalid",
+                "direction": "I"
+              },
+              "TREADY": {
+                "physical_name": "mm2s_b3_tready",
+                "direction": "O"
+              }
+            }
+          },
+          "mm2s_b3_cmd": {
+            "mode": "Master",
+            "vlnv_bus_definition": "xilinx.com:interface:axis:1.0",
+            "vlnv": "xilinx.com:interface:axis_rtl:1.0",
+            "parameters": {
+              "TDATA_NUM_BYTES": {
+                "value": "9",
+                "value_src": "constant"
+              },
+              "TDEST_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "TID_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "TUSER_WIDTH": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TREADY": {
+                "value": "1",
+                "value_src": "constant"
+              },
+              "HAS_TSTRB": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TKEEP": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "HAS_TLAST": {
+                "value": "0",
+                "value_src": "constant"
+              },
+              "FREQ_HZ": {
+                "value": "249997500",
+                "value_src": "ip_prop"
+              },
+              "PHASE": {
+                "value": "0.0",
+                "value_src": "ip_prop"
+              },
+              "CLK_DOMAIN": {
+                "value": "gemm_system_clk_wiz_0_0_clk_out1",
+                "value_src": "default_prop"
+              }
+            },
+            "port_maps": {
+              "TDATA": {
+                "physical_name": "mm2s_b3_cmd_tdata",
+                "direction": "O",
+                "left": "71",
+                "right": "0"
+              },
+              "TVALID": {
+                "physical_name": "mm2s_b3_cmd_tvalid",
+                "direction": "O"
+              },
+              "TREADY": {
+                "physical_name": "mm2s_b3_cmd_tready",
+                "direction": "I"
               }
             }
           },
@@ -145,7 +704,7 @@
                 "value_src": "constant"
               },
               "FREQ_HZ": {
-                "value": "199998000",
+                "value": "249997500",
                 "value_src": "ip_prop"
               },
               "PHASE": {
@@ -212,7 +771,7 @@
                 "value_src": "constant"
               },
               "FREQ_HZ": {
-                "value": "199998000",
+                "value": "249997500",
                 "value_src": "ip_prop"
               },
               "PHASE": {
@@ -289,7 +848,7 @@
                 "value_src": "constant"
               },
               "FREQ_HZ": {
-                "value": "199998000",
+                "value": "249997500",
                 "value_src": "ip_prop"
               },
               "PHASE": {
@@ -356,7 +915,7 @@
                 "value_src": "constant"
               },
               "FREQ_HZ": {
-                "value": "199998000",
+                "value": "249997500",
                 "value_src": "ip_prop"
               },
               "PHASE": {
@@ -396,11 +955,11 @@
                 "value_src": "constant"
               },
               "ASSOCIATED_BUSIF": {
-                "value": "mm2s_cmd:mm2s:s2mm_cmd:s2mm:s2mm_sts",
+                "value": "mm2s_cmd:mm2s:s2mm_cmd:s2mm:s2mm_sts:mm2s_b0_cmd:mm2s_b0:mm2s_b1_cmd:mm2s_b1:mm2s_b2_cmd:mm2s_b2:mm2s_b3_cmd:mm2s_b3",
                 "value_src": "constant"
               },
               "FREQ_HZ": {
-                "value": "199998000",
+                "value": "249997500",
                 "value_src": "ip_prop"
               },
               "PHASE": {
@@ -453,6 +1012,21 @@
             "left": "31",
             "right": "0"
           },
+          "cfg_base_b1_i": {
+            "direction": "I",
+            "left": "31",
+            "right": "0"
+          },
+          "cfg_base_b2_i": {
+            "direction": "I",
+            "left": "31",
+            "right": "0"
+          },
+          "cfg_base_b3_i": {
+            "direction": "I",
+            "left": "31",
+            "right": "0"
+          },
           "cfg_base_c_i": {
             "direction": "I",
             "left": "31",
@@ -493,6 +1067,18 @@
             "left": "1",
             "right": "0"
           },
+          "cfg_b_packed_i": {
+            "direction": "I"
+          },
+          "cfg_sat_sym_i": {
+            "direction": "I"
+          },
+          "cfg_gemv_mode_i": {
+            "direction": "I"
+          },
+          "cfg_b_striped_i": {
+            "direction": "I"
+          },
           "start_i": {
             "direction": "I"
           },
@@ -504,6 +1090,41 @@
           },
           "err_o": {
             "direction": "O"
+          },
+          "perf_cyc_busy_o": {
+            "direction": "O",
+            "left": "31",
+            "right": "0"
+          },
+          "perf_cyc_fetch_b_o": {
+            "direction": "O",
+            "left": "31",
+            "right": "0"
+          },
+          "perf_cyc_wait_gbuf_o": {
+            "direction": "O",
+            "left": "31",
+            "right": "0"
+          },
+          "perf_cyc_drain_o": {
+            "direction": "O",
+            "left": "31",
+            "right": "0"
+          },
+          "perf_cyc_core_run_o": {
+            "direction": "O",
+            "left": "31",
+            "right": "0"
+          },
+          "sat_status_o": {
+            "direction": "O",
+            "left": "31",
+            "right": "0"
+          },
+          "sat_row_mask_o": {
+            "direction": "O",
+            "left": "255",
+            "right": "0"
           }
         }
       },
@@ -534,7 +1155,7 @@
                 "value_src": "constant"
               },
               "FREQ_HZ": {
-                "value": "199998000",
+                "value": "249997500",
                 "value_src": "ip_prop"
               },
               "ID_WIDTH": {
@@ -542,7 +1163,7 @@
                 "value_src": "constant"
               },
               "ADDR_WIDTH": {
-                "value": "8",
+                "value": "12",
                 "value_src": "auto"
               },
               "AWUSER_WIDTH": {
@@ -651,7 +1272,7 @@
               "AWADDR": {
                 "physical_name": "S_AXI_AWADDR",
                 "direction": "I",
-                "left": "7",
+                "left": "11",
                 "right": "0"
               },
               "AWPROT": {
@@ -705,7 +1326,7 @@
               "ARADDR": {
                 "physical_name": "S_AXI_ARADDR",
                 "direction": "I",
-                "left": "7",
+                "left": "11",
                 "right": "0"
               },
               "ARPROT": {
@@ -759,7 +1380,7 @@
                 "value_src": "constant"
               },
               "FREQ_HZ": {
-                "value": "199998000",
+                "value": "249997500",
                 "value_src": "ip_prop"
               },
               "PHASE": {
@@ -852,6 +1473,33 @@
             "left": "1",
             "right": "0"
           },
+          "cfg_b_packed_o": {
+            "direction": "O"
+          },
+          "cfg_sat_sym_o": {
+            "direction": "O"
+          },
+          "cfg_gemv_mode_o": {
+            "direction": "O"
+          },
+          "cfg_b_striped_o": {
+            "direction": "O"
+          },
+          "cfg_base_b1_o": {
+            "direction": "O",
+            "left": "31",
+            "right": "0"
+          },
+          "cfg_base_b2_o": {
+            "direction": "O",
+            "left": "31",
+            "right": "0"
+          },
+          "cfg_base_b3_o": {
+            "direction": "O",
+            "left": "31",
+            "right": "0"
+          },
           "start_o": {
             "direction": "O"
           },
@@ -866,6 +1514,41 @@
           },
           "irq_o": {
             "direction": "O"
+          },
+          "perf_cyc_busy_i": {
+            "direction": "I",
+            "left": "31",
+            "right": "0"
+          },
+          "perf_cyc_fetch_b_i": {
+            "direction": "I",
+            "left": "31",
+            "right": "0"
+          },
+          "perf_cyc_wait_gbuf_i": {
+            "direction": "I",
+            "left": "31",
+            "right": "0"
+          },
+          "perf_cyc_drain_i": {
+            "direction": "I",
+            "left": "31",
+            "right": "0"
+          },
+          "perf_cyc_core_run_i": {
+            "direction": "I",
+            "left": "31",
+            "right": "0"
+          },
+          "sat_status_i": {
+            "direction": "I",
+            "left": "31",
+            "right": "0"
+          },
+          "sat_row_mask_i": {
+            "direction": "I",
+            "left": "255",
+            "right": "0"
           }
         }
       },
@@ -1243,6 +1926,9 @@
           "PSU_MIO_51_DRIVE_STRENGTH": {
             "value": "4"
           },
+          "PSU_MIO_51_INPUT_TYPE": {
+            "value": "cmos"
+          },
           "PSU_MIO_51_POLARITY": {
             "value": "Default"
           },
@@ -1403,9 +2089,6 @@
           "PSU__AFI0_COHERENCY": {
             "value": "0"
           },
-          "PSU__AFI1_COHERENCY": {
-            "value": "0"
-          },
           "PSU__CAN1__PERIPHERAL__ENABLE": {
             "value": "0"
           },
@@ -1438,6 +2121,9 @@
           },
           "PSU__CRF_APB__DBG_FPD_CTRL__SRCSEL": {
             "value": "IOPLL"
+          },
+          "PSU__CRF_APB__DBG_TRACE_CTRL__FREQMHZ": {
+            "value": "250"
           },
           "PSU__CRF_APB__DBG_TRACE_CTRL__SRCSEL": {
             "value": "IOPLL"
@@ -1607,12 +2293,6 @@
           "PSU__CRL_APB__PL1_REF_CTRL__ACT_FREQMHZ": {
             "value": "99.999001"
           },
-          "PSU__CRL_APB__PL1_REF_CTRL__FREQMHZ": {
-            "value": "100"
-          },
-          "PSU__CRL_APB__PL1_REF_CTRL__SRCSEL": {
-            "value": "IOPLL"
-          },
           "PSU__CRL_APB__QSPI_REF_CTRL__ACT_FREQMHZ": {
             "value": "124.998749"
           },
@@ -1764,7 +2444,7 @@
             "value": "1"
           },
           "PSU__FPGA_PL1_ENABLE": {
-            "value": "1"
+            "value": "0"
           },
           "PSU__GPIO0_MIO__IO": {
             "value": "MIO 0 .. 25"
@@ -1824,9 +2504,6 @@
             "value": "0"
           },
           "PSU__PL_CLK0_BUF": {
-            "value": "TRUE"
-          },
-          "PSU__PL_CLK1_BUF": {
             "value": "TRUE"
           },
           "PSU__PMU_COHERENCY": {
@@ -1898,18 +2575,8 @@
           "PSU__PRESET_APPLIED": {
             "value": "1"
           },
-          "PSU__PROTECTION__FPD_SEGMENTS": {
-            "value": [
-              "SA:0xFD1A0000; SIZE:1280; UNIT:KB; RegionTZ:Secure; WrAllowed:Read/Write; subsystemId:PMU Firmware |  SA:0xFD000000; SIZE:64; UNIT:KB; RegionTZ:Secure; WrAllowed:Read/Write; subsystemId:PMU Firmware |",
-              " SA:0xFD010000; SIZE:64; UNIT:KB; RegionTZ:Secure; WrAllowed:Read/Write; subsystemId:PMU Firmware |  SA:0xFD020000; SIZE:64; UNIT:KB; RegionTZ:Secure; WrAllowed:Read/Write; subsystemId:PMU Firmware | ",
-              "SA:0xFD030000; SIZE:64; UNIT:KB; RegionTZ:Secure; WrAllowed:Read/Write; subsystemId:PMU Firmware |  SA:0xFD040000; SIZE:64; UNIT:KB; RegionTZ:Secure; WrAllowed:Read/Write; subsystemId:PMU Firmware | ",
-              "SA:0xFD050000; SIZE:64; UNIT:KB; RegionTZ:Secure; WrAllowed:Read/Write; subsystemId:PMU Firmware |  SA:0xFD610000; SIZE:512; UNIT:KB; RegionTZ:Secure; WrAllowed:Read/Write; subsystemId:PMU Firmware | ",
-              "SA:0xFD5D0000; SIZE:64; UNIT:KB; RegionTZ:Secure; WrAllowed:Read/Write; subsystemId:PMU Firmware | SA:0xFD1A0000 ; SIZE:1280; UNIT:KB; RegionTZ:Secure ; WrAllowed:Read/Write; subsystemId:Secure",
-              "Subsystem"
-            ]
-          },
           "PSU__PROTECTION__MASTERS": {
-            "value": "USB1:NonSecure;0|USB0:NonSecure;0|S_AXI_LPD:NA;0|S_AXI_HPC1_FPD:NA;1|S_AXI_HPC0_FPD:NA;1|S_AXI_HP3_FPD:NA;0|S_AXI_HP2_FPD:NA;0|S_AXI_HP1_FPD:NA;0|S_AXI_HP0_FPD:NA;0|S_AXI_ACP:NA;0|S_AXI_ACE:NA;0|SD1:NonSecure;0|SD0:NonSecure;0|SATA1:NonSecure;0|SATA0:NonSecure;0|RPU1:Secure;1|RPU0:Secure;1|QSPI:NonSecure;1|PMU:NA;1|PCIe:NonSecure;0|NAND:NonSecure;0|LDMA:NonSecure;1|GPU:NonSecure;1|GEM3:NonSecure;0|GEM2:NonSecure;0|GEM1:NonSecure;0|GEM0:NonSecure;0|FDMA:NonSecure;1|DP:NonSecure;0|DAP:NA;1|Coresight:NA;1|CSU:NA;1|APU:NA;1"
+            "value": "USB1:NonSecure;0|USB0:NonSecure;0|S_AXI_LPD:NA;0|S_AXI_HPC1_FPD:NA;0|S_AXI_HPC0_FPD:NA;1|S_AXI_HP3_FPD:NA;1|S_AXI_HP2_FPD:NA;1|S_AXI_HP1_FPD:NA;1|S_AXI_HP0_FPD:NA;1|S_AXI_ACP:NA;0|S_AXI_ACE:NA;0|SD1:NonSecure;0|SD0:NonSecure;0|SATA1:NonSecure;0|SATA0:NonSecure;0|RPU1:Secure;1|RPU0:Secure;1|QSPI:NonSecure;1|PMU:NA;1|PCIe:NonSecure;0|NAND:NonSecure;0|LDMA:NonSecure;1|GPU:NonSecure;1|GEM3:NonSecure;0|GEM2:NonSecure;0|GEM1:NonSecure;0|GEM0:NonSecure;0|FDMA:NonSecure;1|DP:NonSecure;0|DAP:NA;1|Coresight:NA;1|CSU:NA;1|APU:NA;1"
           },
           "PSU__PROTECTION__SLAVES": {
             "value": [
@@ -1944,7 +2611,16 @@
           "PSU__SAXIGP0__DATA_WIDTH": {
             "value": "128"
           },
-          "PSU__SAXIGP1__DATA_WIDTH": {
+          "PSU__SAXIGP2__DATA_WIDTH": {
+            "value": "128"
+          },
+          "PSU__SAXIGP3__DATA_WIDTH": {
+            "value": "128"
+          },
+          "PSU__SAXIGP4__DATA_WIDTH": {
+            "value": "128"
+          },
+          "PSU__SAXIGP5__DATA_WIDTH": {
             "value": "128"
           },
           "PSU__SPI1__GRP_SS0__IO": {
@@ -2032,6 +2708,18 @@
             "value": "1"
           },
           "PSU__USE__S_AXI_GP1": {
+            "value": "0"
+          },
+          "PSU__USE__S_AXI_GP2": {
+            "value": "1"
+          },
+          "PSU__USE__S_AXI_GP3": {
+            "value": "1"
+          },
+          "PSU__USE__S_AXI_GP4": {
+            "value": "1"
+          },
+          "PSU__USE__S_AXI_GP5": {
             "value": "1"
           }
         },
@@ -2057,10 +2745,25 @@
             "mode": "Slave",
             "memory_map_ref": "SAXIGP0"
           },
-          "S_AXI_HPC1_FPD": {
+          "S_AXI_HP0_FPD": {
             "vlnv": "xilinx.com:interface:aximm_rtl:1.0",
             "mode": "Slave",
-            "memory_map_ref": "SAXIGP1"
+            "memory_map_ref": "SAXIGP2"
+          },
+          "S_AXI_HP1_FPD": {
+            "vlnv": "xilinx.com:interface:aximm_rtl:1.0",
+            "mode": "Slave",
+            "memory_map_ref": "SAXIGP3"
+          },
+          "S_AXI_HP2_FPD": {
+            "vlnv": "xilinx.com:interface:aximm_rtl:1.0",
+            "mode": "Slave",
+            "memory_map_ref": "SAXIGP4"
+          },
+          "S_AXI_HP3_FPD": {
+            "vlnv": "xilinx.com:interface:aximm_rtl:1.0",
+            "mode": "Slave",
+            "memory_map_ref": "SAXIGP5"
           }
         },
         "addressing": {
@@ -2154,8 +2857,17 @@
           "c_m_axis_mm2s_tdata_width": {
             "value": "128"
           },
+          "c_mm2s_btt_used": {
+            "value": "23"
+          },
           "c_mm2s_burst_size": {
-            "value": "16"
+            "value": "256"
+          },
+          "c_s2mm_btt_used": {
+            "value": "23"
+          },
+          "c_s2mm_burst_size": {
+            "value": "64"
           },
           "c_s_axis_s2mm_tdata_width": {
             "value": "128"
@@ -2208,33 +2920,78 @@
           }
         }
       },
-      "xlconcat_0": {
-        "vlnv": "xilinx.com:ip:xlconcat:2.1",
-        "ip_revision": "7",
-        "xci_name": "gemm_system_xlconcat_0_0",
-        "xci_path": "ip\\gemm_system_xlconcat_0_0\\gemm_system_xlconcat_0_0.xci",
-        "inst_hier_path": "xlconcat_0",
+      "axi_datamover_b0": {
+        "vlnv": "xilinx.com:ip:axi_datamover:5.1",
+        "ip_revision": "37",
+        "xci_name": "gemm_system_axi_datamover_b0_0",
+        "xci_path": "ip\\gemm_system_axi_datamover_b0_0\\gemm_system_axi_datamover_b0_0.xci",
+        "inst_hier_path": "axi_datamover_b0",
         "has_run_ip_tcl": "true",
         "parameters": {
-          "NUM_PORTS": {
+          "c_dummy": {
             "value": "1"
+          },
+          "c_enable_mm2s": {
+            "value": "1"
+          },
+          "c_enable_s2mm": {
+            "value": "0"
+          },
+          "c_include_mm2s": {
+            "value": "Full"
+          },
+          "c_include_mm2s_dre": {
+            "value": "false"
+          },
+          "c_include_mm2s_stsfifo": {
+            "value": "false"
+          },
+          "c_m_axi_mm2s_data_width": {
+            "value": "128"
+          },
+          "c_m_axis_mm2s_tdata_width": {
+            "value": "128"
+          },
+          "c_mm2s_btt_used": {
+            "value": "23"
+          },
+          "c_mm2s_burst_size": {
+            "value": "256"
+          }
+        },
+        "interface_ports": {
+          "M_AXI_MM2S": {
+            "bd_attributes": {
+              "TYPE": {
+                "value": "END_POINT",
+                "value_src": "auto"
+              }
+            },
+            "vlnv": "xilinx.com:interface:aximm_rtl:1.0",
+            "mode": "Master",
+            "address_space_ref": "Data_MM2S",
+            "base_address": {
+              "minimum": "0x00000000",
+              "maximum": "0xFFFFFFFF",
+              "width": "32"
+            }
+          }
+        },
+        "addressing": {
+          "address_spaces": {
+            "Data_MM2S": {
+              "range": "4G",
+              "width": "32"
+            }
           }
         }
       },
-      "rst_ps8_0_99M": {
-        "vlnv": "xilinx.com:ip:proc_sys_reset:5.0",
-        "ip_revision": "17",
-        "xci_name": "gemm_system_rst_ps8_0_99M_0",
-        "xci_path": "ip\\gemm_system_rst_ps8_0_99M_0\\gemm_system_rst_ps8_0_99M_0.xci",
-        "inst_hier_path": "rst_ps8_0_99M",
-        "has_run_ip_tcl": "true"
-      },
-      "smartconnect_0": {
+      "smartconnect_b0": {
         "vlnv": "xilinx.com:ip:smartconnect:1.0",
         "ip_revision": "28",
-        "xci_name": "gemm_system_smartconnect_0_0",
-        "xci_path": "ip\\gemm_system_smartconnect_0_0\\gemm_system_smartconnect_0_0.xci",
-        "inst_hier_path": "smartconnect_0",
+        "xci_name": "gemm_system_smartconnect_b0_0",
+        "xci_path": "ip\\gemm_system_smartconnect_b0_0\\gemm_system_smartconnect_b0_0.xci",
+        "inst_hier_path": "smartconnect_b0",
         "has_run_ip_tcl": "true",
         "parameters": {
           "NUM_SI": {
@@ -2274,7 +3031,7 @@
             "vlnv": "xilinx.com:interface:aximm_rtl:1.0",
             "parameters": {
               "MAX_BURST_LENGTH": {
-                "value": "16"
+                "value": "256"
               },
               "NUM_READ_OUTSTANDING": {
                 "value": "2"
@@ -2307,12 +3064,78 @@
           }
         }
       },
-      "smartconnect_1": {
+      "axi_datamover_b1": {
+        "vlnv": "xilinx.com:ip:axi_datamover:5.1",
+        "ip_revision": "37",
+        "xci_name": "gemm_system_axi_datamover_b1_0",
+        "xci_path": "ip\\gemm_system_axi_datamover_b1_0\\gemm_system_axi_datamover_b1_0.xci",
+        "inst_hier_path": "axi_datamover_b1",
+        "has_run_ip_tcl": "true",
+        "parameters": {
+          "c_dummy": {
+            "value": "1"
+          },
+          "c_enable_mm2s": {
+            "value": "1"
+          },
+          "c_enable_s2mm": {
+            "value": "0"
+          },
+          "c_include_mm2s": {
+            "value": "Full"
+          },
+          "c_include_mm2s_dre": {
+            "value": "false"
+          },
+          "c_include_mm2s_stsfifo": {
+            "value": "false"
+          },
+          "c_m_axi_mm2s_data_width": {
+            "value": "128"
+          },
+          "c_m_axis_mm2s_tdata_width": {
+            "value": "128"
+          },
+          "c_mm2s_btt_used": {
+            "value": "23"
+          },
+          "c_mm2s_burst_size": {
+            "value": "256"
+          }
+        },
+        "interface_ports": {
+          "M_AXI_MM2S": {
+            "bd_attributes": {
+              "TYPE": {
+                "value": "END_POINT",
+                "value_src": "auto"
+              }
+            },
+            "vlnv": "xilinx.com:interface:aximm_rtl:1.0",
+            "mode": "Master",
+            "address_space_ref": "Data_MM2S",
+            "base_address": {
+              "minimum": "0x00000000",
+              "maximum": "0xFFFFFFFF",
+              "width": "32"
+            }
+          }
+        },
+        "addressing": {
+          "address_spaces": {
+            "Data_MM2S": {
+              "range": "4G",
+              "width": "32"
+            }
+          }
+        }
+      },
+      "smartconnect_b1": {
         "vlnv": "xilinx.com:ip:smartconnect:1.0",
         "ip_revision": "28",
-        "xci_name": "gemm_system_smartconnect_1_0",
-        "xci_path": "ip\\gemm_system_smartconnect_1_0\\gemm_system_smartconnect_1_0.xci",
-        "inst_hier_path": "smartconnect_1",
+        "xci_name": "gemm_system_smartconnect_b1_0",
+        "xci_path": "ip\\gemm_system_smartconnect_b1_0\\gemm_system_smartconnect_b1_0.xci",
+        "inst_hier_path": "smartconnect_b1",
         "has_run_ip_tcl": "true",
         "parameters": {
           "NUM_SI": {
@@ -2352,7 +3175,420 @@
             "vlnv": "xilinx.com:interface:aximm_rtl:1.0",
             "parameters": {
               "MAX_BURST_LENGTH": {
-                "value": "16"
+                "value": "256"
+              },
+              "NUM_READ_OUTSTANDING": {
+                "value": "2"
+              },
+              "NUM_READ_THREADS": {
+                "value": "1"
+              },
+              "NUM_WRITE_OUTSTANDING": {
+                "value": "2"
+              },
+              "NUM_WRITE_THREADS": {
+                "value": "1"
+              },
+              "RUSER_BITS_PER_BYTE": {
+                "value": "0"
+              },
+              "SUPPORTS_NARROW_BURST": {
+                "value": "0"
+              },
+              "WUSER_BITS_PER_BYTE": {
+                "value": "0"
+              }
+            },
+            "bd_attributes": {
+              "TYPE": {
+                "value": "interior",
+                "value_src": "default"
+              }
+            }
+          }
+        }
+      },
+      "axi_datamover_b2": {
+        "vlnv": "xilinx.com:ip:axi_datamover:5.1",
+        "ip_revision": "37",
+        "xci_name": "gemm_system_axi_datamover_b2_0",
+        "xci_path": "ip\\gemm_system_axi_datamover_b2_0\\gemm_system_axi_datamover_b2_0.xci",
+        "inst_hier_path": "axi_datamover_b2",
+        "has_run_ip_tcl": "true",
+        "parameters": {
+          "c_dummy": {
+            "value": "1"
+          },
+          "c_enable_mm2s": {
+            "value": "1"
+          },
+          "c_enable_s2mm": {
+            "value": "0"
+          },
+          "c_include_mm2s": {
+            "value": "Full"
+          },
+          "c_include_mm2s_dre": {
+            "value": "false"
+          },
+          "c_include_mm2s_stsfifo": {
+            "value": "false"
+          },
+          "c_m_axi_mm2s_data_width": {
+            "value": "128"
+          },
+          "c_m_axis_mm2s_tdata_width": {
+            "value": "128"
+          },
+          "c_mm2s_btt_used": {
+            "value": "23"
+          },
+          "c_mm2s_burst_size": {
+            "value": "256"
+          }
+        },
+        "interface_ports": {
+          "M_AXI_MM2S": {
+            "bd_attributes": {
+              "TYPE": {
+                "value": "END_POINT",
+                "value_src": "auto"
+              }
+            },
+            "vlnv": "xilinx.com:interface:aximm_rtl:1.0",
+            "mode": "Master",
+            "address_space_ref": "Data_MM2S",
+            "base_address": {
+              "minimum": "0x00000000",
+              "maximum": "0xFFFFFFFF",
+              "width": "32"
+            }
+          }
+        },
+        "addressing": {
+          "address_spaces": {
+            "Data_MM2S": {
+              "range": "4G",
+              "width": "32"
+            }
+          }
+        }
+      },
+      "smartconnect_b2": {
+        "vlnv": "xilinx.com:ip:smartconnect:1.0",
+        "ip_revision": "28",
+        "xci_name": "gemm_system_smartconnect_b2_0",
+        "xci_path": "ip\\gemm_system_smartconnect_b2_0\\gemm_system_smartconnect_b2_0.xci",
+        "inst_hier_path": "smartconnect_b2",
+        "has_run_ip_tcl": "true",
+        "parameters": {
+          "NUM_SI": {
+            "value": "1"
+          }
+        },
+        "interface_ports": {
+          "S00_AXI": {
+            "mode": "Slave",
+            "vlnv_bus_definition": "xilinx.com:interface:aximm:1.0",
+            "vlnv": "xilinx.com:interface:aximm_rtl:1.0",
+            "parameters": {
+              "NUM_READ_OUTSTANDING": {
+                "value": "2"
+              },
+              "NUM_WRITE_OUTSTANDING": {
+                "value": "2"
+              }
+            },
+            "bridges": [
+              "M00_AXI"
+            ],
+            "bd_attributes": {
+              "BRIDGES": {
+                "value": "M00_AXI",
+                "value_src": "auto"
+              },
+              "TYPE": {
+                "value": "interior",
+                "value_src": "default"
+              }
+            }
+          },
+          "M00_AXI": {
+            "mode": "Master",
+            "vlnv_bus_definition": "xilinx.com:interface:aximm:1.0",
+            "vlnv": "xilinx.com:interface:aximm_rtl:1.0",
+            "parameters": {
+              "MAX_BURST_LENGTH": {
+                "value": "256"
+              },
+              "NUM_READ_OUTSTANDING": {
+                "value": "2"
+              },
+              "NUM_READ_THREADS": {
+                "value": "1"
+              },
+              "NUM_WRITE_OUTSTANDING": {
+                "value": "2"
+              },
+              "NUM_WRITE_THREADS": {
+                "value": "1"
+              },
+              "RUSER_BITS_PER_BYTE": {
+                "value": "0"
+              },
+              "SUPPORTS_NARROW_BURST": {
+                "value": "0"
+              },
+              "WUSER_BITS_PER_BYTE": {
+                "value": "0"
+              }
+            },
+            "bd_attributes": {
+              "TYPE": {
+                "value": "interior",
+                "value_src": "default"
+              }
+            }
+          }
+        }
+      },
+      "axi_datamover_b3": {
+        "vlnv": "xilinx.com:ip:axi_datamover:5.1",
+        "ip_revision": "37",
+        "xci_name": "gemm_system_axi_datamover_b3_0",
+        "xci_path": "ip\\gemm_system_axi_datamover_b3_0\\gemm_system_axi_datamover_b3_0.xci",
+        "inst_hier_path": "axi_datamover_b3",
+        "has_run_ip_tcl": "true",
+        "parameters": {
+          "c_dummy": {
+            "value": "1"
+          },
+          "c_enable_mm2s": {
+            "value": "1"
+          },
+          "c_enable_s2mm": {
+            "value": "0"
+          },
+          "c_include_mm2s": {
+            "value": "Full"
+          },
+          "c_include_mm2s_dre": {
+            "value": "false"
+          },
+          "c_include_mm2s_stsfifo": {
+            "value": "false"
+          },
+          "c_m_axi_mm2s_data_width": {
+            "value": "128"
+          },
+          "c_m_axis_mm2s_tdata_width": {
+            "value": "128"
+          },
+          "c_mm2s_btt_used": {
+            "value": "23"
+          },
+          "c_mm2s_burst_size": {
+            "value": "256"
+          }
+        },
+        "interface_ports": {
+          "M_AXI_MM2S": {
+            "bd_attributes": {
+              "TYPE": {
+                "value": "END_POINT",
+                "value_src": "auto"
+              }
+            },
+            "vlnv": "xilinx.com:interface:aximm_rtl:1.0",
+            "mode": "Master",
+            "address_space_ref": "Data_MM2S",
+            "base_address": {
+              "minimum": "0x00000000",
+              "maximum": "0xFFFFFFFF",
+              "width": "32"
+            }
+          }
+        },
+        "addressing": {
+          "address_spaces": {
+            "Data_MM2S": {
+              "range": "4G",
+              "width": "32"
+            }
+          }
+        }
+      },
+      "smartconnect_b3": {
+        "vlnv": "xilinx.com:ip:smartconnect:1.0",
+        "ip_revision": "28",
+        "xci_name": "gemm_system_smartconnect_b3_0",
+        "xci_path": "ip\\gemm_system_smartconnect_b3_0\\gemm_system_smartconnect_b3_0.xci",
+        "inst_hier_path": "smartconnect_b3",
+        "has_run_ip_tcl": "true",
+        "parameters": {
+          "NUM_SI": {
+            "value": "1"
+          }
+        },
+        "interface_ports": {
+          "S00_AXI": {
+            "mode": "Slave",
+            "vlnv_bus_definition": "xilinx.com:interface:aximm:1.0",
+            "vlnv": "xilinx.com:interface:aximm_rtl:1.0",
+            "parameters": {
+              "NUM_READ_OUTSTANDING": {
+                "value": "2"
+              },
+              "NUM_WRITE_OUTSTANDING": {
+                "value": "2"
+              }
+            },
+            "bridges": [
+              "M00_AXI"
+            ],
+            "bd_attributes": {
+              "BRIDGES": {
+                "value": "M00_AXI",
+                "value_src": "auto"
+              },
+              "TYPE": {
+                "value": "interior",
+                "value_src": "default"
+              }
+            }
+          },
+          "M00_AXI": {
+            "mode": "Master",
+            "vlnv_bus_definition": "xilinx.com:interface:aximm:1.0",
+            "vlnv": "xilinx.com:interface:aximm_rtl:1.0",
+            "parameters": {
+              "MAX_BURST_LENGTH": {
+                "value": "256"
+              },
+              "NUM_READ_OUTSTANDING": {
+                "value": "2"
+              },
+              "NUM_READ_THREADS": {
+                "value": "1"
+              },
+              "NUM_WRITE_OUTSTANDING": {
+                "value": "2"
+              },
+              "NUM_WRITE_THREADS": {
+                "value": "1"
+              },
+              "RUSER_BITS_PER_BYTE": {
+                "value": "0"
+              },
+              "SUPPORTS_NARROW_BURST": {
+                "value": "0"
+              },
+              "WUSER_BITS_PER_BYTE": {
+                "value": "0"
+              }
+            },
+            "bd_attributes": {
+              "TYPE": {
+                "value": "interior",
+                "value_src": "default"
+              }
+            }
+          }
+        }
+      },
+      "xlconcat_0": {
+        "vlnv": "xilinx.com:ip:xlconcat:2.1",
+        "ip_revision": "7",
+        "xci_name": "gemm_system_xlconcat_0_0",
+        "xci_path": "ip\\gemm_system_xlconcat_0_0\\gemm_system_xlconcat_0_0.xci",
+        "inst_hier_path": "xlconcat_0",
+        "has_run_ip_tcl": "true",
+        "parameters": {
+          "NUM_PORTS": {
+            "value": "1"
+          }
+        }
+      },
+      "rst_ps8_0_99M": {
+        "vlnv": "xilinx.com:ip:proc_sys_reset:5.0",
+        "ip_revision": "17",
+        "xci_name": "gemm_system_rst_ps8_0_99M_0",
+        "xci_path": "ip\\gemm_system_rst_ps8_0_99M_0\\gemm_system_rst_ps8_0_99M_0.xci",
+        "inst_hier_path": "rst_ps8_0_99M",
+        "has_run_ip_tcl": "true"
+      },
+      "smartconnect_0": {
+        "vlnv": "xilinx.com:ip:smartconnect:1.0",
+        "ip_revision": "28",
+        "xci_name": "gemm_system_smartconnect_0_0",
+        "xci_path": "ip\\gemm_system_smartconnect_0_0\\gemm_system_smartconnect_0_0.xci",
+        "inst_hier_path": "smartconnect_0",
+        "has_run_ip_tcl": "true",
+        "parameters": {
+          "NUM_SI": {
+            "value": "2"
+          }
+        },
+        "interface_ports": {
+          "S00_AXI": {
+            "mode": "Slave",
+            "vlnv_bus_definition": "xilinx.com:interface:aximm:1.0",
+            "vlnv": "xilinx.com:interface:aximm_rtl:1.0",
+            "parameters": {
+              "NUM_READ_OUTSTANDING": {
+                "value": "2"
+              },
+              "NUM_WRITE_OUTSTANDING": {
+                "value": "2"
+              }
+            },
+            "bridges": [
+              "M00_AXI"
+            ],
+            "bd_attributes": {
+              "BRIDGES": {
+                "value": "M00_AXI",
+                "value_src": "auto"
+              },
+              "TYPE": {
+                "value": "interior",
+                "value_src": "default"
+              }
+            }
+          },
+          "S01_AXI": {
+            "mode": "Slave",
+            "vlnv_bus_definition": "xilinx.com:interface:aximm:1.0",
+            "vlnv": "xilinx.com:interface:aximm_rtl:1.0",
+            "parameters": {
+              "NUM_READ_OUTSTANDING": {
+                "value": "2"
+              },
+              "NUM_WRITE_OUTSTANDING": {
+                "value": "2"
+              }
+            },
+            "bridges": [
+              "M00_AXI"
+            ],
+            "bd_attributes": {
+              "BRIDGES": {
+                "value": "M00_AXI",
+                "value_src": "auto"
+              },
+              "TYPE": {
+                "value": "interior",
+                "value_src": "default"
+              }
+            }
+          },
+          "M00_AXI": {
+            "mode": "Master",
+            "vlnv_bus_definition": "xilinx.com:interface:aximm:1.0",
+            "vlnv": "xilinx.com:interface:aximm_rtl:1.0",
+            "parameters": {
+              "MAX_BURST_LENGTH": {
+                "value": "256"
               },
               "NUM_READ_OUTSTANDING": {
                 "value": "2"
@@ -2465,20 +3701,17 @@
         "inst_hier_path": "clk_wiz_0",
         "has_run_ip_tcl": "true",
         "parameters": {
-          "CLKOUT1_JITTER": {
-            "value": "102.087"
-          },
-          "CLKOUT1_PHASE_ERROR": {
-            "value": "87.181"
-          },
           "CLKOUT1_REQUESTED_OUT_FREQ": {
-            "value": "200"
-          },
-          "MMCM_CLKOUT0_DIVIDE_F": {
-            "value": "6.000"
+            "value": "250"
           },
           "PRIM_SOURCE": {
             "value": "Global_buffer"
+          },
+          "USE_LOCKED": {
+            "value": "true"
+          },
+          "USE_POWER_DOWN": {
+            "value": "false"
           },
           "USE_RESET": {
             "value": "false"
@@ -2508,13 +3741,85 @@
       "axi_datamover_0_M_AXI_S2MM": {
         "interface_ports": [
           "axi_datamover_0/M_AXI_S2MM",
-          "smartconnect_1/S00_AXI"
+          "smartconnect_0/S01_AXI"
+        ]
+      },
+      "axi_datamover_b0_M_AXIS_MM2S": {
+        "interface_ports": [
+          "axi_datamover_b0/M_AXIS_MM2S",
+          "gemm_top_l2_0/mm2s_b0"
+        ]
+      },
+      "axi_datamover_b0_M_AXI_MM2S": {
+        "interface_ports": [
+          "axi_datamover_b0/M_AXI_MM2S",
+          "smartconnect_b0/S00_AXI"
+        ]
+      },
+      "axi_datamover_b1_M_AXIS_MM2S": {
+        "interface_ports": [
+          "axi_datamover_b1/M_AXIS_MM2S",
+          "gemm_top_l2_0/mm2s_b1"
+        ]
+      },
+      "axi_datamover_b1_M_AXI_MM2S": {
+        "interface_ports": [
+          "axi_datamover_b1/M_AXI_MM2S",
+          "smartconnect_b1/S00_AXI"
+        ]
+      },
+      "axi_datamover_b2_M_AXIS_MM2S": {
+        "interface_ports": [
+          "axi_datamover_b2/M_AXIS_MM2S",
+          "gemm_top_l2_0/mm2s_b2"
+        ]
+      },
+      "axi_datamover_b2_M_AXI_MM2S": {
+        "interface_ports": [
+          "axi_datamover_b2/M_AXI_MM2S",
+          "smartconnect_b2/S00_AXI"
+        ]
+      },
+      "axi_datamover_b3_M_AXIS_MM2S": {
+        "interface_ports": [
+          "axi_datamover_b3/M_AXIS_MM2S",
+          "gemm_top_l2_0/mm2s_b3"
+        ]
+      },
+      "axi_datamover_b3_M_AXI_MM2S": {
+        "interface_ports": [
+          "axi_datamover_b3/M_AXI_MM2S",
+          "smartconnect_b3/S00_AXI"
         ]
       },
       "axi_smc_M00_AXI": {
         "interface_ports": [
           "axi_smc/M00_AXI",
           "gemm_l2_axi_lite_regs_0/S_AXI"
+        ]
+      },
+      "gemm_top_l2_0_mm2s_b0_cmd": {
+        "interface_ports": [
+          "gemm_top_l2_0/mm2s_b0_cmd",
+          "axi_datamover_b0/S_AXIS_MM2S_CMD"
+        ]
+      },
+      "gemm_top_l2_0_mm2s_b1_cmd": {
+        "interface_ports": [
+          "gemm_top_l2_0/mm2s_b1_cmd",
+          "axi_datamover_b1/S_AXIS_MM2S_CMD"
+        ]
+      },
+      "gemm_top_l2_0_mm2s_b2_cmd": {
+        "interface_ports": [
+          "gemm_top_l2_0/mm2s_b2_cmd",
+          "axi_datamover_b2/S_AXIS_MM2S_CMD"
+        ]
+      },
+      "gemm_top_l2_0_mm2s_b3_cmd": {
+        "interface_ports": [
+          "gemm_top_l2_0/mm2s_b3_cmd",
+          "axi_datamover_b3/S_AXIS_MM2S_CMD"
         ]
       },
       "gemm_top_l2_0_mm2s_cmd": {
@@ -2541,10 +3846,28 @@
           "smartconnect_0/M00_AXI"
         ]
       },
-      "smartconnect_1_M00_AXI": {
+      "smartconnect_b0_M00_AXI": {
         "interface_ports": [
-          "smartconnect_1/M00_AXI",
-          "zynq_ultra_ps_e_0/S_AXI_HPC1_FPD"
+          "smartconnect_b0/M00_AXI",
+          "zynq_ultra_ps_e_0/S_AXI_HP0_FPD"
+        ]
+      },
+      "smartconnect_b1_M00_AXI": {
+        "interface_ports": [
+          "smartconnect_b1/M00_AXI",
+          "zynq_ultra_ps_e_0/S_AXI_HP1_FPD"
+        ]
+      },
+      "smartconnect_b2_M00_AXI": {
+        "interface_ports": [
+          "smartconnect_b2/M00_AXI",
+          "zynq_ultra_ps_e_0/S_AXI_HP2_FPD"
+        ]
+      },
+      "smartconnect_b3_M00_AXI": {
+        "interface_ports": [
+          "smartconnect_b3/M00_AXI",
+          "zynq_ultra_ps_e_0/S_AXI_HP3_FPD"
         ]
       },
       "zynq_ultra_ps_e_0_M_AXI_HPM0_FPD": {
@@ -2558,19 +3881,33 @@
       "clk_wiz_0_clk_out1": {
         "ports": [
           "clk_wiz_0/clk_out1",
-          "axi_smc/aclk",
-          "gemm_l2_axi_lite_regs_0/S_AXI_ACLK",
-          "smartconnect_1/aclk",
           "axi_datamover_0/m_axi_mm2s_aclk",
           "axi_datamover_0/m_axi_s2mm_aclk",
           "axi_datamover_0/m_axis_s2mm_cmdsts_awclk",
-          "smartconnect_0/aclk",
-          "gemm_top_l2_0/CLK_i",
           "axi_datamover_0/m_axis_mm2s_cmdsts_aclk",
+          "axi_datamover_b0/m_axi_mm2s_aclk",
+          "axi_datamover_b0/m_axis_mm2s_cmdsts_aclk",
+          "axi_datamover_b1/m_axi_mm2s_aclk",
+          "axi_datamover_b1/m_axis_mm2s_cmdsts_aclk",
+          "axi_datamover_b2/m_axi_mm2s_aclk",
+          "axi_datamover_b2/m_axis_mm2s_cmdsts_aclk",
+          "axi_datamover_b3/m_axi_mm2s_aclk",
+          "axi_datamover_b3/m_axis_mm2s_cmdsts_aclk",
+          "smartconnect_0/aclk",
+          "smartconnect_b0/aclk",
+          "smartconnect_b1/aclk",
+          "smartconnect_b2/aclk",
+          "smartconnect_b3/aclk",
+          "axi_smc/aclk",
           "rst_ps8_0_99M/slowest_sync_clk",
           "zynq_ultra_ps_e_0/maxihpm0_fpd_aclk",
           "zynq_ultra_ps_e_0/saxihpc0_fpd_aclk",
-          "zynq_ultra_ps_e_0/saxihpc1_fpd_aclk"
+          "zynq_ultra_ps_e_0/saxihp0_fpd_aclk",
+          "zynq_ultra_ps_e_0/saxihp1_fpd_aclk",
+          "zynq_ultra_ps_e_0/saxihp2_fpd_aclk",
+          "zynq_ultra_ps_e_0/saxihp3_fpd_aclk",
+          "gemm_l2_axi_lite_regs_0/S_AXI_ACLK",
+          "gemm_top_l2_0/CLK_i"
         ]
       },
       "clk_wiz_0_locked": {
@@ -2579,10 +3916,40 @@
           "rst_ps8_0_99M/dcm_locked"
         ]
       },
+      "gemm_l2_axi_lite_regs_0_cfg_b_packed_o": {
+        "ports": [
+          "gemm_l2_axi_lite_regs_0/cfg_b_packed_o",
+          "gemm_top_l2_0/cfg_b_packed_i"
+        ]
+      },
+      "gemm_l2_axi_lite_regs_0_cfg_b_striped_o": {
+        "ports": [
+          "gemm_l2_axi_lite_regs_0/cfg_b_striped_o",
+          "gemm_top_l2_0/cfg_b_striped_i"
+        ]
+      },
       "gemm_l2_axi_lite_regs_0_cfg_base_a_o1": {
         "ports": [
           "gemm_l2_axi_lite_regs_0/cfg_base_a_o",
           "gemm_top_l2_0/cfg_base_a_i"
+        ]
+      },
+      "gemm_l2_axi_lite_regs_0_cfg_base_b1_o": {
+        "ports": [
+          "gemm_l2_axi_lite_regs_0/cfg_base_b1_o",
+          "gemm_top_l2_0/cfg_base_b1_i"
+        ]
+      },
+      "gemm_l2_axi_lite_regs_0_cfg_base_b2_o": {
+        "ports": [
+          "gemm_l2_axi_lite_regs_0/cfg_base_b2_o",
+          "gemm_top_l2_0/cfg_base_b2_i"
+        ]
+      },
+      "gemm_l2_axi_lite_regs_0_cfg_base_b3_o": {
+        "ports": [
+          "gemm_l2_axi_lite_regs_0/cfg_base_b3_o",
+          "gemm_top_l2_0/cfg_base_b3_i"
         ]
       },
       "gemm_l2_axi_lite_regs_0_cfg_base_b_o1": {
@@ -2607,6 +3974,12 @@
         "ports": [
           "gemm_l2_axi_lite_regs_0/cfg_base_param_o",
           "gemm_top_l2_0/cfg_base_param_i"
+        ]
+      },
+      "gemm_l2_axi_lite_regs_0_cfg_gemv_mode_o": {
+        "ports": [
+          "gemm_l2_axi_lite_regs_0/cfg_gemv_mode_o",
+          "gemm_top_l2_0/cfg_gemv_mode_i"
         ]
       },
       "gemm_l2_axi_lite_regs_0_cfg_k_dim_o1": {
@@ -2663,6 +4036,12 @@
           "gemm_top_l2_0/cfg_out_mode_i"
         ]
       },
+      "gemm_l2_axi_lite_regs_0_cfg_sat_sym_o": {
+        "ports": [
+          "gemm_l2_axi_lite_regs_0/cfg_sat_sym_o",
+          "gemm_top_l2_0/cfg_sat_sym_i"
+        ]
+      },
       "gemm_l2_axi_lite_regs_0_irq": {
         "ports": [
           "gemm_l2_axi_lite_regs_0/irq_o",
@@ -2693,16 +4072,74 @@
           "gemm_l2_axi_lite_regs_0/err_i"
         ]
       },
+      "gemm_top_l2_0_perf_cyc_busy_o": {
+        "ports": [
+          "gemm_top_l2_0/perf_cyc_busy_o",
+          "gemm_l2_axi_lite_regs_0/perf_cyc_busy_i"
+        ]
+      },
+      "gemm_top_l2_0_perf_cyc_core_run_o": {
+        "ports": [
+          "gemm_top_l2_0/perf_cyc_core_run_o",
+          "gemm_l2_axi_lite_regs_0/perf_cyc_core_run_i"
+        ]
+      },
+      "gemm_top_l2_0_perf_cyc_drain_o": {
+        "ports": [
+          "gemm_top_l2_0/perf_cyc_drain_o",
+          "gemm_l2_axi_lite_regs_0/perf_cyc_drain_i"
+        ]
+      },
+      "gemm_top_l2_0_perf_cyc_fetch_b_o": {
+        "ports": [
+          "gemm_top_l2_0/perf_cyc_fetch_b_o",
+          "gemm_l2_axi_lite_regs_0/perf_cyc_fetch_b_i"
+        ]
+      },
+      "gemm_top_l2_0_perf_cyc_wait_gbuf_o": {
+        "ports": [
+          "gemm_top_l2_0/perf_cyc_wait_gbuf_o",
+          "gemm_l2_axi_lite_regs_0/perf_cyc_wait_gbuf_i"
+        ]
+      },
+      "gemm_top_l2_0_sat_row_mask_o": {
+        "ports": [
+          "gemm_top_l2_0/sat_row_mask_o",
+          "gemm_l2_axi_lite_regs_0/sat_row_mask_i"
+        ]
+      },
+      "gemm_top_l2_0_sat_status_o": {
+        "ports": [
+          "gemm_top_l2_0/sat_status_o",
+          "gemm_l2_axi_lite_regs_0/sat_status_i"
+        ]
+      },
+      "rst_ps8_0_99M_interconnect_aresetn": {
+        "ports": [
+          "rst_ps8_0_99M/interconnect_aresetn",
+          "axi_smc/aresetn",
+          "smartconnect_0/aresetn",
+          "smartconnect_b0/aresetn",
+          "smartconnect_b1/aresetn",
+          "smartconnect_b2/aresetn",
+          "smartconnect_b3/aresetn"
+        ]
+      },
       "rst_ps8_0_99M_peripheral_aresetn": {
         "ports": [
           "rst_ps8_0_99M/peripheral_aresetn",
           "axi_datamover_0/m_axi_mm2s_aresetn",
           "axi_datamover_0/m_axi_s2mm_aresetn",
           "axi_datamover_0/m_axis_s2mm_cmdsts_aresetn",
-          "axi_smc/aresetn",
-          "smartconnect_0/aresetn",
-          "smartconnect_1/aresetn",
           "axi_datamover_0/m_axis_mm2s_cmdsts_aresetn",
+          "axi_datamover_b0/m_axi_mm2s_aresetn",
+          "axi_datamover_b0/m_axis_mm2s_cmdsts_aresetn",
+          "axi_datamover_b1/m_axi_mm2s_aresetn",
+          "axi_datamover_b1/m_axis_mm2s_cmdsts_aresetn",
+          "axi_datamover_b2/m_axi_mm2s_aresetn",
+          "axi_datamover_b2/m_axis_mm2s_cmdsts_aresetn",
+          "axi_datamover_b3/m_axi_mm2s_aresetn",
+          "axi_datamover_b3/m_axis_mm2s_cmdsts_aresetn",
           "gemm_l2_axi_lite_regs_0/S_AXI_ARESETN",
           "gemm_top_l2_0/RST_i"
         ]
@@ -2757,40 +4194,166 @@
               },
               "SEG_zynq_ultra_ps_e_0_HPC0_LPS_OCM": {
                 "address_block": "/zynq_ultra_ps_e_0/SAXIGP0/HPC0_LPS_OCM",
-                "offset": "0xFF000000",
-                "range": "16M",
+                "offset": "0x00000000",
+                "range": "1",
                 "is_excluded": "TRUE"
               },
               "SEG_zynq_ultra_ps_e_0_HPC0_QSPI": {
                 "address_block": "/zynq_ultra_ps_e_0/SAXIGP0/HPC0_QSPI",
-                "offset": "0xC0000000",
-                "range": "512M"
+                "offset": "0x00000000",
+                "range": "1",
+                "is_excluded": "TRUE"
               }
             }
           },
           "Data_S2MM": {
             "segments": {
-              "SEG_zynq_ultra_ps_e_0_HPC1_DDR_HIGH": {
-                "address_block": "/zynq_ultra_ps_e_0/SAXIGP1/HPC1_DDR_HIGH",
+              "SEG_zynq_ultra_ps_e_0_HPC0_DDR_HIGH": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP0/HPC0_DDR_HIGH",
                 "offset": "0x00000000",
                 "range": "1",
                 "is_excluded": "TRUE"
               },
-              "SEG_zynq_ultra_ps_e_0_HPC1_DDR_LOW": {
-                "address_block": "/zynq_ultra_ps_e_0/SAXIGP1/HPC1_DDR_LOW",
+              "SEG_zynq_ultra_ps_e_0_HPC0_DDR_LOW": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP0/HPC0_DDR_LOW",
                 "offset": "0x00000000",
                 "range": "2G"
               },
-              "SEG_zynq_ultra_ps_e_0_HPC1_LPS_OCM": {
-                "address_block": "/zynq_ultra_ps_e_0/SAXIGP1/HPC1_LPS_OCM",
-                "offset": "0xFF000000",
-                "range": "16M",
+              "SEG_zynq_ultra_ps_e_0_HPC0_LPS_OCM": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP0/HPC0_LPS_OCM",
+                "offset": "0x00000000",
+                "range": "1",
                 "is_excluded": "TRUE"
               },
-              "SEG_zynq_ultra_ps_e_0_HPC1_QSPI": {
-                "address_block": "/zynq_ultra_ps_e_0/SAXIGP1/HPC1_QSPI",
-                "offset": "0xC0000000",
-                "range": "512M"
+              "SEG_zynq_ultra_ps_e_0_HPC0_QSPI": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP0/HPC0_QSPI",
+                "offset": "0x00000000",
+                "range": "1",
+                "is_excluded": "TRUE"
+              }
+            }
+          }
+        }
+      },
+      "/axi_datamover_b0": {
+        "address_spaces": {
+          "Data_MM2S": {
+            "segments": {
+              "SEG_zynq_ultra_ps_e_0_HP0_DDR_HIGH": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP2/HP0_DDR_HIGH",
+                "offset": "0x00000000",
+                "range": "1",
+                "is_excluded": "TRUE"
+              },
+              "SEG_zynq_ultra_ps_e_0_HP0_DDR_LOW": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP2/HP0_DDR_LOW",
+                "offset": "0x00000000",
+                "range": "2G"
+              },
+              "SEG_zynq_ultra_ps_e_0_HP0_LPS_OCM": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP2/HP0_LPS_OCM",
+                "offset": "0x00000000",
+                "range": "1",
+                "is_excluded": "TRUE"
+              },
+              "SEG_zynq_ultra_ps_e_0_HP0_QSPI": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP2/HP0_QSPI",
+                "offset": "0x00000000",
+                "range": "1",
+                "is_excluded": "TRUE"
+              }
+            }
+          }
+        }
+      },
+      "/axi_datamover_b1": {
+        "address_spaces": {
+          "Data_MM2S": {
+            "segments": {
+              "SEG_zynq_ultra_ps_e_0_HP1_DDR_HIGH": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP3/HP1_DDR_HIGH",
+                "offset": "0x00000000",
+                "range": "1",
+                "is_excluded": "TRUE"
+              },
+              "SEG_zynq_ultra_ps_e_0_HP1_DDR_LOW": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP3/HP1_DDR_LOW",
+                "offset": "0x00000000",
+                "range": "2G"
+              },
+              "SEG_zynq_ultra_ps_e_0_HP1_LPS_OCM": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP3/HP1_LPS_OCM",
+                "offset": "0x00000000",
+                "range": "1",
+                "is_excluded": "TRUE"
+              },
+              "SEG_zynq_ultra_ps_e_0_HP1_QSPI": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP3/HP1_QSPI",
+                "offset": "0x00000000",
+                "range": "1",
+                "is_excluded": "TRUE"
+              }
+            }
+          }
+        }
+      },
+      "/axi_datamover_b2": {
+        "address_spaces": {
+          "Data_MM2S": {
+            "segments": {
+              "SEG_zynq_ultra_ps_e_0_HP2_DDR_HIGH": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP4/HP2_DDR_HIGH",
+                "offset": "0x00000000",
+                "range": "1",
+                "is_excluded": "TRUE"
+              },
+              "SEG_zynq_ultra_ps_e_0_HP2_DDR_LOW": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP4/HP2_DDR_LOW",
+                "offset": "0x00000000",
+                "range": "2G"
+              },
+              "SEG_zynq_ultra_ps_e_0_HP2_LPS_OCM": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP4/HP2_LPS_OCM",
+                "offset": "0x00000000",
+                "range": "1",
+                "is_excluded": "TRUE"
+              },
+              "SEG_zynq_ultra_ps_e_0_HP2_QSPI": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP4/HP2_QSPI",
+                "offset": "0x00000000",
+                "range": "1",
+                "is_excluded": "TRUE"
+              }
+            }
+          }
+        }
+      },
+      "/axi_datamover_b3": {
+        "address_spaces": {
+          "Data_MM2S": {
+            "segments": {
+              "SEG_zynq_ultra_ps_e_0_HP3_DDR_HIGH": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP5/HP3_DDR_HIGH",
+                "offset": "0x00000000",
+                "range": "1",
+                "is_excluded": "TRUE"
+              },
+              "SEG_zynq_ultra_ps_e_0_HP3_DDR_LOW": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP5/HP3_DDR_LOW",
+                "offset": "0x00000000",
+                "range": "2G"
+              },
+              "SEG_zynq_ultra_ps_e_0_HP3_LPS_OCM": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP5/HP3_LPS_OCM",
+                "offset": "0x00000000",
+                "range": "1",
+                "is_excluded": "TRUE"
+              },
+              "SEG_zynq_ultra_ps_e_0_HP3_QSPI": {
+                "address_block": "/zynq_ultra_ps_e_0/SAXIGP5/HP3_QSPI",
+                "offset": "0x00000000",
+                "range": "1",
+                "is_excluded": "TRUE"
               }
             }
           }

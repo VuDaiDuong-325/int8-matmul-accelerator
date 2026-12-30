@@ -2,17 +2,17 @@
 //==============================================================================
 // Testbench : tb_axil_regs
 // DUT       : gemm_l2_axi_lite_regs (gemm_l2_axi_lite_regs.v)
-// Testplan  : tb_axil_regs_vp.csv (AXL_001 .. AXL_014)
+// Testplan  : tb_axil_regs_vp.csv (AXL_001 .. AXL_019)
 //==============================================================================
 
 module tb_axil_regs;
 
-    localparam int C_S_AXI_ADDR_WIDTH = 8;
+    localparam int C_S_AXI_ADDR_WIDTH = 12;
     localparam int C_S_AXI_DATA_WIDTH = 32;
     localparam int ADDR_W             = 32;
     localparam int DIM_W              = 20;
     localparam int CLK_NS             = 5; // 200 MHz
-    localparam logic [31:0] EXP_HW_VERSION = 32'h0006_0001;
+    localparam logic [31:0] EXP_HW_VERSION = 32'h0009_0002;
 
     // Tín hiệu AXI4-Lite & Control/Status
     logic                              S_AXI_ACLK;
@@ -51,11 +51,25 @@ module tb_axil_regs;
     wire  [ADDR_W-1:0]                 cfg_ldc_o;
     wire  [ADDR_W-1:0]                 cfg_ldc32_o;
     wire  [1:0]                        cfg_out_mode_o;
+    wire                               cfg_b_packed_o;
+    wire                               cfg_sat_sym_o;
+    wire                               cfg_gemv_mode_o;
+    wire                               cfg_b_striped_o;
+    wire  [ADDR_W-1:0]                 cfg_base_b1_o;
+    wire  [ADDR_W-1:0]                 cfg_base_b2_o;
+    wire  [ADDR_W-1:0]                 cfg_base_b3_o;
     wire                               start_o;
     logic                              busy_i;
     logic                              done_i;
     logic                              err_i;
     wire                               irq_o;
+    logic [31:0]                       perf_cyc_busy_i;
+    logic [31:0]                       perf_cyc_fetch_b_i;
+    logic [31:0]                       perf_cyc_wait_gbuf_i;
+    logic [31:0]                       perf_cyc_drain_i;
+    logic [31:0]                       perf_cyc_core_run_i;
+    logic [31:0]                       sat_status_i;
+    logic [255:0]                      sat_row_mask_i;
 
     // Khởi tạo DUT
     gemm_l2_axi_lite_regs #(
@@ -97,13 +111,27 @@ module tb_axil_regs;
         .cfg_lda_o       (cfg_lda_o),
         .cfg_ldb_o       (cfg_ldb_o),
         .cfg_ldc_o       (cfg_ldc_o),
-        .cfg_ldc32_o     (cfg_ldc32_o),
-        .cfg_out_mode_o  (cfg_out_mode_o),
-        .start_o         (start_o),
-        .busy_i          (busy_i),
-        .done_i          (done_i),
-        .err_i           (err_i),
-        .irq_o           (irq_o)
+        .cfg_ldc32_o         (cfg_ldc32_o),
+        .cfg_out_mode_o      (cfg_out_mode_o),
+        .cfg_b_packed_o      (cfg_b_packed_o),
+        .cfg_sat_sym_o       (cfg_sat_sym_o),
+        .cfg_gemv_mode_o     (cfg_gemv_mode_o),
+        .cfg_b_striped_o     (cfg_b_striped_o),
+        .cfg_base_b1_o       (cfg_base_b1_o),
+        .cfg_base_b2_o       (cfg_base_b2_o),
+        .cfg_base_b3_o       (cfg_base_b3_o),
+        .start_o             (start_o),
+        .busy_i              (busy_i),
+        .done_i              (done_i),
+        .err_i               (err_i),
+        .irq_o               (irq_o),
+        .perf_cyc_busy_i     (perf_cyc_busy_i),
+        .perf_cyc_fetch_b_i  (perf_cyc_fetch_b_i),
+        .perf_cyc_wait_gbuf_i(perf_cyc_wait_gbuf_i),
+        .perf_cyc_drain_i    (perf_cyc_drain_i),
+        .perf_cyc_core_run_i (perf_cyc_core_run_i),
+        .sat_status_i        (sat_status_i),
+        .sat_row_mask_i      (sat_row_mask_i)
     );
 
     // Tạo xung nhịp 200 MHz
@@ -135,15 +163,20 @@ module tb_axil_regs;
     int cov_simul_rw           = 0;
     int cov_unmapped_addr      = 0;
     int cov_random_10k         = 0;
+    int cov_bvalid_back2back   = 0;
+    int cov_rvalid_back2back   = 0;
+    int cov_outstanding_64     = 0;
+    int cov_busy_write_guard   = 0;
+    int cov_upper_4kb_no_alias = 0;
 
     //==========================================================================
     // GOLDEN REGISTER MIRROR MODEL (Mô hình thanh ghi tham chiếu độc lập)
     //==========================================================================
-    logic [31:0] gold_reg [0:16]; // 0x00..0x40 (chỉ số word 0..16)
+    logic [31:0] gold_reg [0:34]; // 0x00..0x40 (0..16) + 0x80..0x88 (32..34)
     logic        gold_done_sticky;
 
     function automatic void gold_reset();
-        for (int i = 0; i <= 16; i++) gold_reg[i] = 32'h0;
+        for (int i = 0; i <= 34; i++) gold_reg[i] = 32'h0;
         gold_reg[9]      = 32'h0000_0001; // 0x24: out_mode default = 2'b01
         gold_reg[16]     = EXP_HW_VERSION; // 0x40: HW_VERSION
         gold_done_sticky = 1'b0;
@@ -155,23 +188,42 @@ module tb_axil_regs;
             9:          return val & 32'h0000_0003; // 2-bit out_mode
             11:         return 32'h0;               // 0x2C control/status
             16:         return EXP_HW_VERSION;      // 0x40 RO
+            32, 33, 34: return val;                 // 0x80..0x88 BASE_B1..B3
             default:    return (word_idx <= 15) ? val : 32'h0;
         endcase
     endfunction
 
+    function automatic logic [31:0] gold_apply_wstrb(
+        input logic [31:0] cur_v,
+        input logic [31:0] wdata,
+        input logic [3:0]  wstrb
+    );
+        logic [31:0] res;
+        res[ 7: 0] = wstrb[0] ? wdata[ 7: 0] : cur_v[ 7: 0];
+        res[15: 8] = wstrb[1] ? wdata[15: 8] : cur_v[15: 8];
+        res[23:16] = wstrb[2] ? wdata[23:16] : cur_v[23:16];
+        res[31:24] = wstrb[3] ? wdata[31:24] : cur_v[31:24];
+        return res;
+    endfunction
+
     function automatic void gold_write_update(
-        input logic [7:0]  addr,
+        input logic [C_S_AXI_ADDR_WIDTH-1:0] addr,
         input logic [31:0] wdata,
         input logic [3:0]  wstrb
     );
         int idx;
+        if (busy_i) return; // v3.1: writes ignored while PL job is active (busy_i == 1)
+        if (addr[C_S_AXI_ADDR_WIDTH-1:8] != '0) return; // 12-bit 4KB non-aliasing
         idx = addr[7:2];
         case (idx)
-            0, 1, 2, 3, 9: begin
+            0, 1, 2, 3: begin
+                gold_reg[idx] = gold_mask(idx, gold_apply_wstrb(gold_reg[idx], wdata, wstrb));
+            end
+            9: begin
                 if (wstrb[0]) gold_reg[idx] = gold_mask(idx, wdata);
             end
-            4, 5, 6, 7, 8, 10, 12, 13, 14, 15: begin
-                gold_reg[idx] = wdata;
+            4, 5, 6, 7, 8, 10, 12, 13, 14, 15, 32, 33, 34: begin
+                gold_reg[idx] = gold_apply_wstrb(gold_reg[idx], wdata, wstrb);
             end
             11: begin
                 if (wstrb[0] && wdata[0]) gold_done_sticky = 1'b0;
@@ -180,14 +232,29 @@ module tb_axil_regs;
         endcase
     endfunction
 
-    function automatic logic [31:0] gold_read_expect(input logic [7:0] addr);
+    function automatic logic [31:0] gold_read_expect(input logic [C_S_AXI_ADDR_WIDTH-1:0] addr);
         int idx;
+        if (addr[C_S_AXI_ADDR_WIDTH-1:8] != '0) return 32'h0;
         idx = addr[7:2];
         if (idx == 11) begin
             return {28'b0, err_i, gold_done_sticky, busy_i, 1'b0};
         end else if (idx == 16) begin
             return EXP_HW_VERSION;
-        end else if (idx <= 15) begin
+        end else if (idx == 17) begin
+            return perf_cyc_busy_i;
+        end else if (idx == 18) begin
+            return perf_cyc_fetch_b_i;
+        end else if (idx == 19) begin
+            return perf_cyc_wait_gbuf_i;
+        end else if (idx == 20) begin
+            return perf_cyc_drain_i;
+        end else if (idx == 21) begin
+            return perf_cyc_core_run_i;
+        end else if (idx == 22) begin
+            return sat_status_i;
+        end else if (idx >= 24 && idx <= 31) begin
+            return sat_row_mask_i[(idx - 24) * 32 +: 32];
+        end else if (idx <= 15 || (idx >= 32 && idx <= 34)) begin
             return gold_reg[idx];
         end else begin
             return 32'h0;
@@ -226,21 +293,31 @@ module tb_axil_regs;
             end
             prev_start_o <= start_o;
 
-            // 3. Bất biến AXI-Lite Write Response: khi BVALID=1 && BREADY=0, BVALID và BRESP phải giữ nguyên
+            // 3. Bất biến AXI-Lite Write Response: khi BVALID=1 && BREADY=0, BVALID/BRESP giữ nguyên và AWREADY/WREADY không được bật
             if (prev_bvalid_stalled) begin
                 if (!S_AXI_BVALID || (S_AXI_BRESP !== prev_bresp)) begin
                     $display("[ERROR][%s] Cycle %0t: BVALID/BRESP unstable during BREADY=0 stall!", cur_test_id, $time);
+                    test_errors++; total_errors++;
+                end
+                if (S_AXI_AWREADY || S_AXI_WREADY) begin
+                    $display("[ERROR][%s] Cycle %0t: AWREADY/WREADY asserted while BVALID=1 && BREADY=0 (lost B hazard)!",
+                             cur_test_id, $time);
                     test_errors++; total_errors++;
                 end
             end
             prev_bvalid_stalled <= (S_AXI_BVALID && !S_AXI_BREADY);
             prev_bresp          <= S_AXI_BRESP;
 
-            // 4. Bất biến AXI-Lite Read Data: khi RVALID=1 && RREADY=0, RVALID, RDATA, RRESP phải giữ nguyên
+            // 4. Bất biến AXI-Lite Read Data: khi RVALID=1 && RREADY=0, RVALID/RDATA/RRESP giữ nguyên và ARREADY không được bật
             if (prev_rvalid_stalled) begin
                 if (!S_AXI_RVALID || (S_AXI_RDATA !== prev_rdata) || (S_AXI_RRESP !== prev_rresp)) begin
                     $display("[ERROR][%s] Cycle %0t: RVALID/RDATA/RRESP changed while RREADY=0! Prev=0x%08h, Now=0x%08h",
                              cur_test_id, $time, prev_rdata, S_AXI_RDATA);
+                    test_errors++; total_errors++;
+                end
+                if (S_AXI_ARREADY) begin
+                    $display("[ERROR][%s] Cycle %0t: ARREADY asserted while RVALID=1 && RREADY=0 (lost R hazard)!",
+                             cur_test_id, $time);
                     test_errors++; total_errors++;
                 end
             end
@@ -258,6 +335,13 @@ module tb_axil_regs;
         S_AXI_AWPROT  = 3'b000;
         S_AXI_AWVALID = 1'b0;
         S_AXI_WDATA   = '0;
+        perf_cyc_busy_i      = 32'd0;
+        perf_cyc_fetch_b_i   = 32'd0;
+        perf_cyc_wait_gbuf_i = 32'd0;
+        perf_cyc_drain_i     = 32'd0;
+        perf_cyc_core_run_i  = 32'd0;
+        sat_status_i         = 32'd0;
+        sat_row_mask_i       = 256'd0;
         S_AXI_WSTRB   = 4'hF;
         S_AXI_WVALID  = 1'b0;
         S_AXI_BREADY  = 1'b0;
@@ -281,7 +365,7 @@ module tb_axil_regs;
 
     // Ghi AXI4-Lite với tùy chọn lệch pha AW/W và giữ BREADY
     task automatic axil_write(
-        input logic [7:0]  addr,
+        input logic [C_S_AXI_ADDR_WIDTH-1:0] addr,
         input logic [31:0] data,
         input logic [3:0]  strb         = 4'hF,
         input int          aw_delay     = 0,
@@ -331,7 +415,7 @@ module tb_axil_regs;
 
     // Đọc AXI4-Lite với tùy chọn giữ RREADY
     task automatic axil_read(
-        input  logic [7:0]  addr,
+        input  logic [C_S_AXI_ADDR_WIDTH-1:0] addr,
         output logic [31:0] rdata,
         input  int          rready_delay = 0
     );
@@ -352,18 +436,18 @@ module tb_axil_regs;
         end
         rdata = S_AXI_RDATA;
         if (S_AXI_RRESP !== 2'b00) begin
-            $display("[ERROR][%s] Read 0x%02h returned RRESP=%b (expected 00)", cur_test_id, addr, S_AXI_RRESP);
+            $display("[ERROR][%s] Read 0x%03h returned RRESP=%b (expected 00)", cur_test_id, addr, S_AXI_RRESP);
             test_errors++; total_errors++;
         end
         @(negedge S_AXI_ACLK);
         S_AXI_RREADY = 1'b0;
-        if (addr[7:2] == 6'h0B) gold_done_sticky = 1'b0;
+        if ((addr[C_S_AXI_ADDR_WIDTH-1:8] == '0) && (addr[7:2] == 6'h0B)) gold_done_sticky = 1'b0;
         total_txns++;
     endtask
 
     // Kiểm tra đọc và so sánh với giá trị kỳ vọng
     task automatic check_read(
-        input logic [7:0]  addr,
+        input logic [C_S_AXI_ADDR_WIDTH-1:0] addr,
         input logic [31:0] exp_val,
         input int          rready_delay = 0
     );
@@ -479,36 +563,48 @@ module tb_axil_regs;
         end_test("AXL_003");
 
         // ---------------------------------------------------------------------
-        // AXL_004: Write Strobe Masking (S_AXI_WSTRB[0] = 0)
+        // AXL_004: Full AMBA AXI4-Lite Byte-Enable Write Strobe Masking (WSTRB[3:0])
         // ---------------------------------------------------------------------
-        begin_test("AXL_004", "Write strobe S_AXI_WSTRB[0]=0 gating on dimension regs, out_mode, and start pulse");
+        begin_test("AXL_004", "Full AMBA AXI4-Lite per-byte S_AXI_WSTRB[3:0] masking across dim/32-bit/mode/start");
         // Đặt giá trị đã biết
-        axil_write(8'h00, 32'h0001_2345, 4'hF);
-        axil_write(8'h04, 32'h0002_3456, 4'hF);
-        axil_write(8'h08, 32'h0003_4567, 4'hF);
-        axil_write(8'h0C, 32'h0000_0020, 4'hF);
-        axil_write(8'h24, 32'h0000_0002, 4'hF);
+        axil_write(12'h000, 32'h0001_2345, 4'hF);
+        axil_write(12'h004, 32'h0002_3456, 4'hF);
+        axil_write(12'h008, 32'h0003_4567, 4'hF);
+        axil_write(12'h00C, 32'h0000_0020, 4'hF);
+        axil_write(12'h014, 32'h1122_3344, 4'hF);
+        axil_write(12'h024, 32'h0000_0002, 4'hF);
         // Kích done_i=1 để done_sticky=1
         @(negedge S_AXI_ACLK); done_i = 1'b1;
         @(negedge S_AXI_ACLK); done_i = 1'b0;
         gold_done_sticky = 1'b1;
 
-        // Ghi với WSTRB = 4'b1110 (WSTRB[0] = 0)
-        axil_write(8'h00, 32'h000F_FFFF, 4'b1110);
-        axil_write(8'h04, 32'h000F_FFFF, 4'b1110);
-        axil_write(8'h08, 32'h000F_FFFF, 4'b1110);
-        axil_write(8'h0C, 32'h000F_FFFF, 4'b1110);
-        axil_write(8'h24, 32'h0000_0003, 4'b1110);
-        axil_write(8'h2C, 32'hFFFF_FFFF, 4'b1110); // WDATA[0]=1 nhưng WSTRB[0]=0 -> không start, không xóa done_sticky!
+        // 1. WSTRB = 4'b0000 không được thay đổi bất kỳ byte nào
+        axil_write(12'h000, 32'hFFFF_FFFF, 4'b0000);
+        axil_write(12'h014, 32'hFFFF_FFFF, 4'b0000);
+        check_read(12'h000, 32'h0001_2345);
+        check_read(12'h014, 32'h1122_3344);
+
+        // 2. Partial byte-lane writes trên thanh ghi 32-bit (0x14): từng byte 0, 1, 2, 3 độc lập
+        axil_write(12'h014, 32'hAA00_0000, 4'b1000); check_read(12'h014, 32'hAA22_3344);
+        axil_write(12'h014, 32'h00BB_0000, 4'b0100); check_read(12'h014, 32'hAABB_3344);
+        axil_write(12'h014, 32'h0000_CC00, 4'b0010); check_read(12'h014, 32'hAABB_CC44);
+        axil_write(12'h014, 32'h0000_00DD, 4'b0001); check_read(12'h014, 32'hAABB_CCDD);
+
+        // 3. Partial byte-lane writes trên thanh ghi 20-bit (0x00) với WSTRB=4'b1110 (byte 0 giữ nguyên 0x45, byte 1-2 cập nhật 0x0F_FF)
+        axil_write(12'h000, 32'h000F_FFFF, 4'b1110);
+        check_read(12'h000, 32'h000F_FF45);
+
+        // 4. Ghi out_mode (0x24) và start (0x2C) với WSTRB[0] = 0 -> không đổi out_mode, không start, không xóa done_sticky!
+        axil_write(12'h024, 32'h0000_0003, 4'b1110);
+        axil_write(12'h02C, 32'hFFFF_FFFF, 4'b1110);
 
         check_cfg_outputs();
         if (irq_o !== 1'b1) begin
             $display("[ERROR][AXL_004] done_sticky/irq_o was cleared when WSTRB[0]=0!");
             test_errors++; total_errors++;
         end
-        check_read(8'h00, 32'h0001_2345);
-        check_read(8'h24, 32'h0000_0002);
-        check_read(8'h2C, 32'h0000_0004); // Đọc xóa luôn done_sticky
+        check_read(12'h024, 32'h0000_0002);
+        check_read(12'h02C, 32'h0000_0004); // Đọc xóa luôn done_sticky
         cov_wstrb0_gated++;
         end_test("AXL_004");
 
@@ -757,11 +853,38 @@ module tb_axil_regs;
         end_test("AXL_012");
 
         // ---------------------------------------------------------------------
-        // AXL_013: Unmapped / Out-of-Range Register Addresses (0x44..0xFC)
+        // AXL_013: Tier 1 RO Perf/Sat Registers (0x44..0x7C) & Unmapped Addresses
         // ---------------------------------------------------------------------
-        begin_test("AXL_013", "Unmapped register addresses (0x44..0xFC) return 0 and cause no side effects");
+        begin_test("AXL_013", "Tier 1/2 RO Perf/Sat regs (0x44..0x7C), L2 base_b1..3 (0x80..0x88) & unmapped");
         begin
-            automatic logic [7:0] unmapped_addrs[4] = '{8'h44, 8'h48, 8'h80, 8'hFC};
+            automatic logic [7:0] unmapped_addrs[4] = '{8'h5C, 8'h8C, 8'hC0, 8'hFC};
+            @(negedge S_AXI_ACLK);
+            perf_cyc_busy_i      = 32'h0001_2345;
+            perf_cyc_fetch_b_i   = 32'h0000_89AB;
+            perf_cyc_wait_gbuf_i = 32'h0000_1111;
+            perf_cyc_drain_i     = 32'h0000_2222;
+            perf_cyc_core_run_i  = 32'h0000_9999;
+            sat_status_i         = 32'h8000_0007;
+            sat_row_mask_i       = {32'hCAFE_0007, 32'h0000_0006, 32'h0000_0005, 32'h0000_0004,
+                                    32'h0000_0003, 32'h0000_0002, 32'h0000_0001, 32'hDEAD_BEEF};
+            // Ghi thu vao cac thanh ghi RO -> phai khong lam doi gia tri doc
+            for (int ridx = 17; ridx <= 31; ridx++) begin
+                if (ridx == 23) continue;
+                axil_write(8'(ridx * 4), 32'hFFFF_FFFF);
+                check_read(8'(ridx * 4), gold_read_expect(8'(ridx * 4)));
+            end
+            // Level 2: kiem tra RW base_b1..b3 (0x80..0x88) & flags[3:2] (gemv_mode, b_striped)
+            axil_write(8'h80, 32'h1122_3340); check_read(8'h80, 32'h1122_3340);
+            axil_write(8'h84, 32'h2233_4450); check_read(8'h84, 32'h2233_4450);
+            axil_write(8'h88, 32'h3344_5560); check_read(8'h88, 32'h3344_5560);
+            axil_write(8'h10, 32'h0000_000F);
+            @(posedge S_AXI_ACLK); #1;
+            if (cfg_base_b1_o !== 32'h1122_3340 || cfg_base_b2_o !== 32'h2233_4450 ||
+                cfg_base_b3_o !== 32'h3344_5560 || !cfg_gemv_mode_o || !cfg_b_striped_o) begin
+                $display("[ERROR][AXL_013] Level 2 outputs mismatch!");
+                test_errors++; total_errors++;
+            end
+            axil_write(8'h10, 32'h0000_0000);
             foreach (unmapped_addrs[u]) begin
                 axil_write(unmapped_addrs[u], 32'hFFFF_FFFF);
                 check_read(unmapped_addrs[u], 32'h0000_0000);
@@ -782,7 +905,7 @@ module tb_axil_regs;
         begin_test("AXL_014", "10,000-transaction random AXI4-Lite stress test with Register Mirror Scoreboard");
         for (int t = 0; t < 10000; t++) begin
             automatic int op      = $urandom_range(0, 99);
-            automatic int word_id = $urandom_range(0, 18); // Bao gồm cả địa chỉ unmapped 17, 18
+            automatic int word_id = $urandom_range(0, 35); // Bao gồm cả RO 0x44..0x7C và unmapped 0x5C, 0x80..0x8C
             automatic logic [7:0] addr = 8'(word_id * 4);
 
             // Ngẫu nhiên thay đổi busy_i, err_i hoặc kích xung done_i trước giao dịch
@@ -799,23 +922,461 @@ module tb_axil_regs;
             end
 
             if (op < 50) begin
-                // Giao dịch Ghi với WSTRB và độ trễ ngẫu nhiên
+                // Giao dịch Ghi với WSTRB (toàn bộ 16 tổ hợp 4'h0..4'hF) và độ trễ ngẫu nhiên
                 automatic logic [31:0] wval = $urandom();
-                automatic logic [3:0]  strb = ($urandom_range(0, 4) == 0) ? 4'b1110 : 4'b1111;
+                automatic logic [3:0]  strb = ($urandom_range(0, 3) == 0) ? 4'($urandom_range(0, 15)) : 4'b1111;
                 automatic int aw_d = ($urandom_range(0, 4) == 0) ? $urandom_range(1, 2) : 0;
                 automatic int w_d  = ($urandom_range(0, 4) == 0) ? $urandom_range(1, 2) : 0;
                 automatic int b_d  = ($urandom_range(0, 4) == 0) ? $urandom_range(1, 2) : 0;
-                axil_write(addr, wval, strb, aw_d, w_d, b_d);
+                axil_write({4'd0, addr}, wval, strb, aw_d, w_d, b_d);
             end else begin
                 // Giao dịch Đọc với độ trễ RREADY ngẫu nhiên
                 automatic int r_d = ($urandom_range(0, 4) == 0) ? $urandom_range(1, 3) : 0;
-                check_read(addr, gold_read_expect(addr), r_d);
+                check_read({4'd0, addr}, gold_read_expect({4'd0, addr}), r_d);
             end
 
             check_cfg_outputs();
             cov_random_10k++;
         end
+        @(negedge S_AXI_ACLK);
+        busy_i = 1'b0;
+        err_i  = 1'b0;
         end_test("AXL_014");
+
+        // ---------------------------------------------------------------------
+        // AXL_015: Back-to-Back Write During Stalled BVALID (Lost-B Regression)
+        // ---------------------------------------------------------------------
+        begin_test("AXL_015", "Back-to-back write while S_AXI_BVALID=1 && S_AXI_BREADY=0 (zero lost B responses)");
+        begin
+            automatic int b_hs_cnt;
+            automatic int w2_accepted;
+            automatic int cyc;
+
+            // Sub-case A: 2 different addresses (0x14 then 0x18), B stalled 6 cycles, same-cycle BREADY release
+            b_hs_cnt    = 0;
+            w2_accepted = 0;
+            @(negedge S_AXI_ACLK);
+            S_AXI_AWADDR  = 8'h14;
+            S_AXI_WDATA   = 32'hAAAA_1110;
+            S_AXI_WSTRB   = 4'hF;
+            S_AXI_AWVALID = 1'b1;
+            S_AXI_WVALID  = 1'b1;
+            S_AXI_BREADY  = 1'b0;
+
+            while (!(S_AXI_AWVALID && S_AXI_AWREADY && S_AXI_WVALID && S_AXI_WREADY)) @(posedge S_AXI_ACLK);
+            gold_write_update(8'h14, 32'hAAAA_1110, 4'hF);
+
+            // Immediately present Write #2 on the very next cycle while keeping BREADY=0!
+            @(negedge S_AXI_ACLK);
+            S_AXI_AWADDR  = 8'h18;
+            S_AXI_WDATA   = 32'hBBBB_2220;
+            S_AXI_WSTRB   = 4'hF;
+            S_AXI_AWVALID = 1'b1;
+            S_AXI_WVALID  = 1'b1;
+
+            // Wait 6 cycles with BREADY=0: BVALID must be 1, AWREADY/WREADY must remain 0
+            for (cyc = 0; cyc < 6; cyc++) begin
+                @(posedge S_AXI_ACLK);
+                if (!S_AXI_BVALID) begin
+                    $display("[ERROR][AXL_015] BVALID not asserted during stall cycle %0d!", cyc);
+                    test_errors++; total_errors++;
+                end
+                if (S_AXI_AWREADY || S_AXI_WREADY) begin
+                    $display("[ERROR][AXL_015] Write #2 accepted prematurely while BVALID=1 && BREADY=0!");
+                    test_errors++; total_errors++;
+                end
+            end
+
+            // Release BREADY=1: must consume B #1 AND accept Write #2 -> produce B #2!
+            @(negedge S_AXI_ACLK);
+            S_AXI_BREADY = 1'b1;
+            cyc = 0;
+            while ((b_hs_cnt < 2) && (cyc < 20)) begin
+                @(posedge S_AXI_ACLK);
+                if (S_AXI_BVALID && S_AXI_BREADY) begin
+                    b_hs_cnt++;
+                    if (S_AXI_BRESP !== 2'b00) begin
+                        $display("[ERROR][AXL_015] Unexpected BRESP=%b", S_AXI_BRESP);
+                        test_errors++; total_errors++;
+                    end
+                end
+                if (!w2_accepted && S_AXI_AWVALID && S_AXI_AWREADY && S_AXI_WVALID && S_AXI_WREADY) begin
+                    w2_accepted = 1;
+                    gold_write_update(8'h18, 32'hBBBB_2220, 4'hF);
+                    @(negedge S_AXI_ACLK);
+                    S_AXI_AWVALID = 1'b0;
+                    S_AXI_WVALID  = 1'b0;
+                end
+                cyc++;
+            end
+            @(negedge S_AXI_ACLK);
+            S_AXI_AWVALID = 1'b0; S_AXI_WVALID = 1'b0; S_AXI_BREADY = 1'b0;
+
+            if (b_hs_cnt != 2 || !w2_accepted) begin
+                $display("[ERROR][AXL_015] Sub-case A failed: b_hs_cnt=%0d (exp 2), w2_accepted=%0d", b_hs_cnt, w2_accepted);
+                test_errors++; total_errors++;
+            end
+            check_read(8'h14, 32'hAAAA_1110);
+            check_read(8'h18, 32'hBBBB_2220);
+
+            // Sub-case B: same register 0x14 overwritten back-to-back with 1-cycle BREADY pulse
+            b_hs_cnt    = 0;
+            w2_accepted = 0;
+            @(negedge S_AXI_ACLK);
+            S_AXI_AWADDR  = 8'h14; S_AXI_WDATA = 32'h1111_0000; S_AXI_WSTRB = 4'hF;
+            S_AXI_AWVALID = 1'b1;  S_AXI_WVALID = 1'b1; S_AXI_BREADY = 1'b0;
+            while (!(S_AXI_AWVALID && S_AXI_AWREADY && S_AXI_WVALID && S_AXI_WREADY)) @(posedge S_AXI_ACLK);
+            @(negedge S_AXI_ACLK);
+            S_AXI_WDATA = 32'h2222_0000; // Write #2 to same reg 0x14
+            repeat (3) @(posedge S_AXI_ACLK);
+            @(negedge S_AXI_ACLK);
+            S_AXI_BREADY = 1'b1;
+            cyc = 0;
+            while ((b_hs_cnt < 2) && (cyc < 20)) begin
+                @(posedge S_AXI_ACLK);
+                if (S_AXI_BVALID && S_AXI_BREADY) b_hs_cnt++;
+                if (!w2_accepted && S_AXI_AWVALID && S_AXI_AWREADY && S_AXI_WVALID && S_AXI_WREADY) begin
+                    w2_accepted = 1;
+                    gold_write_update(8'h14, 32'h2222_0000, 4'hF);
+                    @(negedge S_AXI_ACLK);
+                    S_AXI_AWVALID = 1'b0; S_AXI_WVALID = 1'b0;
+                end
+                cyc++;
+            end
+            @(negedge S_AXI_ACLK);
+            S_AXI_AWVALID = 1'b0; S_AXI_WVALID = 1'b0; S_AXI_BREADY = 1'b0;
+            if (b_hs_cnt != 2 || !w2_accepted) begin
+                $display("[ERROR][AXL_015] Sub-case B failed: b_hs_cnt=%0d (exp 2), w2_accepted=%0d", b_hs_cnt, w2_accepted);
+                test_errors++; total_errors++;
+            end
+            check_read(8'h14, 32'h2222_0000);
+            total_txns += 4;
+            cov_bvalid_back2back++;
+        end
+        end_test("AXL_015");
+
+        // ---------------------------------------------------------------------
+        // AXL_016: Back-to-Back Read During Stalled RVALID (Lost-R Regression)
+        // ---------------------------------------------------------------------
+        begin_test("AXL_016", "Back-to-back read while S_AXI_RVALID=1 && S_AXI_RREADY=0 (zero lost R responses)");
+        begin
+            automatic int r_hs_cnt;
+            automatic int r2_accepted;
+            automatic int cyc;
+            automatic logic [31:0] r_got [0:1];
+
+            // Latch done_sticky=1 so Read #1 reads 0x2C (COR=0x04), Read #2 reads 0x40 (HW_VERSION)
+            @(negedge S_AXI_ACLK); done_i = 1'b1;
+            @(negedge S_AXI_ACLK); done_i = 1'b0;
+            gold_done_sticky = 1'b1;
+
+            r_hs_cnt    = 0;
+            r2_accepted = 0;
+            @(negedge S_AXI_ACLK);
+            S_AXI_ARADDR  = 8'h2C;
+            S_AXI_ARVALID = 1'b1;
+            S_AXI_RREADY  = 1'b0;
+            while (!(S_AXI_ARVALID && S_AXI_ARREADY)) @(posedge S_AXI_ACLK);
+            gold_done_sticky = 1'b0;
+
+            // Immediately present Read #2 (0x40) on next cycle while RREADY=0!
+            @(negedge S_AXI_ACLK);
+            S_AXI_ARADDR  = 8'h40;
+            S_AXI_ARVALID = 1'b1;
+
+            for (cyc = 0; cyc < 6; cyc++) begin
+                @(posedge S_AXI_ACLK);
+                if (!S_AXI_RVALID) begin
+                    $display("[ERROR][AXL_016] RVALID not asserted during stall cycle %0d!", cyc);
+                    test_errors++; total_errors++;
+                end
+                if (S_AXI_RDATA !== 32'h0000_0004) begin
+                    $display("[ERROR][AXL_016] RDATA corrupted during stall: got 0x%08h (exp 0x00000004)", S_AXI_RDATA);
+                    test_errors++; total_errors++;
+                end
+                if (S_AXI_ARREADY) begin
+                    $display("[ERROR][AXL_016] Read #2 accepted prematurely while RVALID=1 && RREADY=0!");
+                    test_errors++; total_errors++;
+                end
+            end
+
+            // Release RREADY=1: consume R #1 (0x04) and accept Read #2 -> receive R #2 (EXP_HW_VERSION)
+            @(negedge S_AXI_ACLK);
+            S_AXI_RREADY = 1'b1;
+            cyc = 0;
+            while ((r_hs_cnt < 2) && (cyc < 20)) begin
+                @(posedge S_AXI_ACLK);
+                if (S_AXI_RVALID && S_AXI_RREADY) begin
+                    r_got[r_hs_cnt] = S_AXI_RDATA;
+                    r_hs_cnt++;
+                end
+                if (!r2_accepted && S_AXI_ARVALID && S_AXI_ARREADY) begin
+                    r2_accepted = 1;
+                    @(negedge S_AXI_ACLK);
+                    S_AXI_ARVALID = 1'b0;
+                end
+                cyc++;
+            end
+            @(negedge S_AXI_ACLK);
+            S_AXI_ARVALID = 1'b0; S_AXI_RREADY = 1'b0;
+
+            if (r_hs_cnt != 2 || !r2_accepted) begin
+                $display("[ERROR][AXL_016] Failed: r_hs_cnt=%0d (exp 2), r2_accepted=%0d", r_hs_cnt, r2_accepted);
+                test_errors++; total_errors++;
+            end else begin
+                if (r_got[0] !== 32'h0000_0004 || r_got[1] !== EXP_HW_VERSION) begin
+                    $display("[ERROR][AXL_016] Data mismatch: r0=0x%08h (exp 0x04), r1=0x%08h (exp 0x%08h)",
+                             r_got[0], r_got[1], EXP_HW_VERSION);
+                    test_errors++; total_errors++;
+                end
+            end
+            total_txns += 2;
+            cov_rvalid_back2back++;
+        end
+        end_test("AXL_016");
+
+        // ---------------------------------------------------------------------
+        // AXL_017: 64-Pattern Concurrent Pipelined Outstanding Stress
+        // ---------------------------------------------------------------------
+        begin_test("AXL_017", "64-pattern concurrent pipelined write+read stress with randomized BREADY/RREADY stalls");
+        begin
+            automatic int w_sent = 0, b_got = 0;
+            automatic int r_sent = 0, r_got_cnt = 0;
+            automatic logic [31:0] exp_r_q [$];
+            automatic logic [7:0]  w_addrs[4] = '{8'h14, 8'h18, 8'h1C, 8'h20};
+            automatic logic [7:0]  r_addrs[4] = '{8'h40, 8'h30, 8'h34, 8'h38};
+
+            // Seed known read-only-during-test registers 0x30, 0x34, 0x38
+            axil_write(8'h30, 32'hDEAD_0030);
+            axil_write(8'h34, 32'hDEAD_0034);
+            axil_write(8'h38, 32'hDEAD_0038);
+
+            fork
+                // Thread 1: Push 64 writes continuously with AW/W skew
+                begin
+                    for (int i = 0; i < 64; i++) begin
+                        automatic logic [7:0]  wa = w_addrs[i % 4];
+                        automatic logic [31:0] wd = 32'hCAFE_0000 + i;
+                        automatic int aw_d = $urandom_range(0, 2);
+                        automatic int w_d  = $urandom_range(0, 2);
+                        automatic bit aw_ok = 0, w_ok = 0;
+                        automatic int c = 0;
+                        @(negedge S_AXI_ACLK);
+                        S_AXI_AWADDR  = wa;
+                        S_AXI_WDATA   = wd;
+                        S_AXI_WSTRB   = 4'hF;
+                        S_AXI_AWVALID = (aw_d == 0);
+                        S_AXI_WVALID  = (w_d  == 0);
+                        while (!(aw_ok && w_ok)) begin
+                            @(posedge S_AXI_ACLK);
+                            if (S_AXI_AWVALID && S_AXI_AWREADY) aw_ok = 1;
+                            if (S_AXI_WVALID  && S_AXI_WREADY)  w_ok  = 1;
+                            c++;
+                            @(negedge S_AXI_ACLK);
+                            if (!aw_ok && c >= aw_d) S_AXI_AWVALID = 1'b1;
+                            if (!w_ok  && c >= w_d)  S_AXI_WVALID  = 1'b1;
+                            if (aw_ok) S_AXI_AWVALID = 1'b0;
+                            if (w_ok)  S_AXI_WVALID  = 1'b0;
+                        end
+                        gold_write_update(wa, wd, 4'hF);
+                        w_sent++;
+                    end
+                end
+                // Thread 2: Independent BREADY consumer with random 0..5 cycle stalls
+                begin
+                    while (b_got < 64) begin
+                        automatic int stall_c = $urandom_range(0, 5);
+                        @(negedge S_AXI_ACLK);
+                        S_AXI_BREADY = 1'b0;
+                        repeat (stall_c) @(posedge S_AXI_ACLK);
+                        @(negedge S_AXI_ACLK);
+                        S_AXI_BREADY = 1'b1;
+                        @(posedge S_AXI_ACLK);
+                        while (!S_AXI_BVALID) @(posedge S_AXI_ACLK);
+                        b_got++;
+                    end
+                    @(negedge S_AXI_ACLK);
+                    S_AXI_BREADY = 1'b0;
+                end
+                // Thread 3: Push 64 reads continuously
+                begin
+                    for (int i = 0; i < 64; i++) begin
+                        automatic logic [7:0] ra = r_addrs[i % 4];
+                        @(negedge S_AXI_ACLK);
+                        S_AXI_ARADDR  = ra;
+                        S_AXI_ARVALID = 1'b1;
+                        while (!(S_AXI_ARVALID && S_AXI_ARREADY)) @(posedge S_AXI_ACLK);
+                        exp_r_q.push_back(gold_read_expect(ra));
+                        r_sent++;
+                    end
+                    @(negedge S_AXI_ACLK);
+                    S_AXI_ARVALID = 1'b0;
+                end
+                // Thread 4: Independent RREADY consumer with random 0..5 cycle stalls
+                begin
+                    while (r_got_cnt < 64) begin
+                        automatic int stall_c = $urandom_range(0, 5);
+                        automatic logic [31:0] exp_d;
+                        @(negedge S_AXI_ACLK);
+                        S_AXI_RREADY = 1'b0;
+                        repeat (stall_c) @(posedge S_AXI_ACLK);
+                        @(negedge S_AXI_ACLK);
+                        S_AXI_RREADY = 1'b1;
+                        @(posedge S_AXI_ACLK);
+                        while (!S_AXI_RVALID) @(posedge S_AXI_ACLK);
+                        exp_d = exp_r_q.pop_front();
+                        if (S_AXI_RDATA !== exp_d) begin
+                            $display("[ERROR][AXL_017] Read #%0d mismatch: got 0x%08h exp 0x%08h",
+                                     r_got_cnt, S_AXI_RDATA, exp_d);
+                            test_errors++; total_errors++;
+                        end
+                        r_got_cnt++;
+                    end
+                    @(negedge S_AXI_ACLK);
+                    S_AXI_RREADY = 1'b0;
+                end
+            join
+
+            if (w_sent != 64 || b_got != 64 || r_sent != 64 || r_got_cnt != 64) begin
+                $display("[ERROR][AXL_017] Count mismatch: w=%0d b=%0d r=%0d rgot=%0d", w_sent, b_got, r_sent, r_got_cnt);
+                test_errors++; total_errors++;
+            end
+            // Final readback of all 4 written regs must match last written value (i=60..63)
+            check_read(8'h14, 32'hCAFE_003C);
+            check_read(8'h18, 32'hCAFE_003D);
+            check_read(8'h1C, 32'hCAFE_003E);
+            check_read(8'h20, 32'hCAFE_003F);
+            total_txns += 128;
+            cov_outstanding_64++;
+        end
+        end_test("AXL_017");
+
+        // ---------------------------------------------------------------------
+        // AXL_018: Busy-State Config Write Protection (busy_i == 1)
+        // ---------------------------------------------------------------------
+        begin_test("AXL_018", "Verify busy_i=1 blocks config & start writes without hanging AXI bus");
+        begin
+            automatic int start_seen = 0;
+            // Program known values while idle (busy_i=0)
+            @(negedge S_AXI_ACLK); busy_i = 1'b0;
+            axil_write(8'h00, 32'h0000_0100); // m_total
+            axil_write(8'h04, 32'h0000_0200); // n_total
+            axil_write(8'h08, 32'h0000_0300); // k_total
+            axil_write(8'h0C, 32'h0000_0020); // k_dim
+            axil_write(8'h10, 32'h0000_0005); // flags
+            axil_write(8'h14, 32'h1000_0000); // base_a
+            axil_write(8'h18, 32'h2000_0000); // base_b
+            axil_write(8'h80, 32'h2100_0000); // base_b1
+            axil_write(8'h84, 32'h2200_0000); // base_b2
+            axil_write(8'h88, 32'h2300_0000); // base_b3
+
+            // Set busy_i=1 and latch done_sticky=1
+            @(negedge S_AXI_ACLK);
+            busy_i = 1'b1;
+            done_i = 1'b1;
+            @(negedge S_AXI_ACLK);
+            done_i = 1'b0;
+            gold_done_sticky = 1'b1;
+
+            // Attempt to overwrite all config registers + start while busy_i=1
+            fork
+                begin
+                    for (int idx = 0; idx <= 15; idx++) begin
+                        axil_write(8'(idx * 4), 32'hBEEF_0001 ^ idx);
+                    end
+                    axil_write(8'h80, 32'hDEAD_BEE0);
+                    axil_write(8'h84, 32'hDEAD_BEE4);
+                    axil_write(8'h88, 32'hDEAD_BEE8);
+                end
+                begin
+                    for (int c = 0; c < 120; c++) begin
+                        @(posedge S_AXI_ACLK);
+                        if (start_o) start_seen++;
+                    end
+                end
+            join
+
+            if (start_seen != 0) begin
+                $display("[ERROR][AXL_018] start_o pulsed %0d times while busy_i=1!", start_seen);
+                test_errors++; total_errors++;
+            end
+            if (irq_o !== 1'b1) begin
+                $display("[ERROR][AXL_018] Blocked start write during busy_i=1 cleared done_sticky/irq_o!");
+                test_errors++; total_errors++;
+            end
+            // Verify every register preserved pre-busy values
+            check_cfg_outputs();
+            check_read(8'h00, 32'h0000_0100);
+            check_read(8'h04, 32'h0000_0200);
+            check_read(8'h08, 32'h0000_0300);
+            check_read(8'h0C, 32'h0000_0020);
+            check_read(8'h10, 32'h0000_0005);
+            check_read(8'h14, 32'h1000_0000);
+            check_read(8'h18, 32'h2000_0000);
+            check_read(8'h80, 32'h2100_0000);
+            check_read(8'h84, 32'h2200_0000);
+            check_read(8'h88, 32'h2300_0000);
+
+            // Clear busy_i=0 -> writes must take effect normally again
+            @(negedge S_AXI_ACLK); busy_i = 1'b0;
+            axil_write(12'h000, 32'h0000_0400);
+            check_read(12'h000, 32'h0000_0400);
+            check_read(12'h02C, 32'h0000_0004); // drain done_sticky
+            cov_busy_write_guard++;
+        end
+        end_test("AXL_018");
+
+        // ---------------------------------------------------------------------
+        // AXL_019: 12-bit 4KB Upper-Address Non-Aliasing Decode (0x100..0xFFC)
+        // ---------------------------------------------------------------------
+        begin_test("AXL_019", "Verify 12-bit 4KB decode prevents aliasing on offsets >= 0x100");
+        begin
+            automatic int start_seen = 0;
+            axil_write(12'h000, 32'h0001_1111);
+            axil_write(12'h014, 32'h2222_3330);
+            @(negedge S_AXI_ACLK); done_i = 1'b1;
+            @(negedge S_AXI_ACLK); done_i = 1'b0;
+            gold_done_sticky = 1'b1;
+
+            // Writes to upper 4KB aliases (0x100, 0x114, 0x12C, 0xFFC) must NOT touch lower regs or start_o
+            fork
+                begin
+                    axil_write(12'h100, 32'h0009_9999);
+                    axil_write(12'h114, 32'hDEAD_BEEF);
+                    axil_write(12'h12C, 32'h0000_0001);
+                    axil_write(12'hFFC, 32'hCAFE_BABE);
+                end
+                begin
+                    for (int c = 0; c < 40; c++) begin
+                        @(posedge S_AXI_ACLK);
+                        if (start_o) start_seen++;
+                    end
+                end
+            join
+            if (start_seen != 0) begin
+                $display("[ERROR][AXL_019] Write to 0x12C triggered start_o (address aliasing)!");
+                test_errors++; total_errors++;
+            end
+
+            // Reads at upper 4KB offsets must return 0 and 0x12C must NOT clear done_sticky/irq_o!
+            check_read(12'h100, 32'h0000_0000);
+            check_read(12'h114, 32'h0000_0000);
+            check_read(12'h140, 32'h0000_0000); // Must NOT alias HW_VERSION!
+            check_read(12'h12C, 32'h0000_0000);
+            check_read(12'hFFC, 32'h0000_0000);
+            if (irq_o !== 1'b1) begin
+                $display("[ERROR][AXL_019] Reading 0x12C cleared done_sticky/irq_o (COR aliasing)!");
+                test_errors++; total_errors++;
+            end
+
+            // Lower registers must remain 100% intact
+            check_read(12'h000, 32'h0001_1111);
+            check_read(12'h014, 32'h2222_3330);
+            check_read(12'h040, EXP_HW_VERSION);
+            check_read(12'h02C, 32'h0000_0004); // real COR clears done_sticky
+            cov_upper_4kb_no_alias++;
+        end
+        end_test("AXL_019");
 
         //======================================================================
         // BÁO CÁO TỔNG KẾT & FUNCTIONAL COVERAGE
@@ -839,6 +1400,11 @@ module tb_axil_regs;
         $display(" [COV] Simultaneous RW : %0d hits", cov_simul_rw);
         $display(" [COV] Unmapped Addrs  : %0d hits", cov_unmapped_addr);
         $display(" [COV] Random 10k Txns : %0d txns", cov_random_10k);
+        $display(" [COV] BVALID Back2Bk  : %0d hits", cov_bvalid_back2back);
+        $display(" [COV] RVALID Back2Bk  : %0d hits", cov_rvalid_back2back);
+        $display(" [COV] Outstanding 64  : %0d runs", cov_outstanding_64);
+        $display(" [COV] Busy Wr Guard   : %0d hits", cov_busy_write_guard);
+        $display(" [COV] 4KB No-Alias    : %0d hits", cov_upper_4kb_no_alias);
         $display("--------------------------------------------------------------------------------");
         if (total_errors == 0) begin
             $display(" TEST PASSED (total_errors = 0 across %0d AXI-Lite transactions)", total_txns);

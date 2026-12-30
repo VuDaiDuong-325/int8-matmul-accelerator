@@ -20,8 +20,10 @@ module tb_requant_pc;
     logic [N*32-1:0]  mult_i;
     logic [N*8-1:0]   shift_i;
     logic [N*32-1:0]  zp_i;
+    logic             sat_sym_i;
     wire              out_valid_o;
     wire  [N*8-1:0]   out_data_o;
+    wire  [N-1:0]     out_sat_o;
 
     // Khởi tạo DUT
     int32_int8_requant_pc #(
@@ -35,8 +37,10 @@ module tb_requant_pc;
         .mult_i      (mult_i),
         .shift_i     (shift_i),
         .zp_i        (zp_i),
+        .sat_sym_i   (sat_sym_i),
         .out_valid_o (out_valid_o),
-        .out_data_o  (out_data_o)
+        .out_data_o  (out_data_o),
+        .out_sat_o   (out_sat_o)
     );
 
     // Tạo xung nhịp 200 MHz
@@ -141,19 +145,44 @@ module tb_requant_pc;
         return res;
     endfunction
 
+    function automatic logic [N-1:0] golden_sat_row(
+        input logic [N*32-1:0] acc_vec,
+        input logic [N*32-1:0] bias_vec,
+        input logic [N*32-1:0] mult_vec,
+        input logic [N*8-1:0]  shift_vec,
+        input logic [N*32-1:0] zp_vec,
+        input logic            sym_mode
+    );
+        logic [N-1:0] sat_vec;
+        for (int i = 0; i < N; i++) begin
+            logic signed [127:0] t, p, rnd, q, y;
+            logic [5:0] s;
+            s   = shift_vec[i*8 +: 6];
+            t   = 128'(signed'(acc_vec[i*32 +: 32])) + 128'(signed'(bias_vec[i*32 +: 32]));
+            p   = t * 128'(signed'(mult_vec[i*32 +: 32]));
+            rnd = (s == 6'd0) ? 128'sd0 : (128'sd1 <<< (s - 6'd1));
+            q   = (p + rnd) >>> s;
+            y   = q + 128'(signed'(zp_vec[i*32 +: 32]));
+            sat_vec[i] = (y > 128'sd127) || (sym_mode ? (y < -128'sd127) : (y < -128'sd128));
+        end
+        return sat_vec;
+    endfunction
+
     //==========================================================================
     // SCOREBOARD ĐƯỜNG ỐNG 7 TẦNG & KIỂM TRA TỰ ĐỘNG MỖI CHU KỲ
     //==========================================================================
-    logic            exp_v_pipe [0:L-1];
-    logic [N*8-1:0]  exp_d_pipe [0:L-1];
+    logic            exp_v_pipe   [0:L-1];
+    logic [N*8-1:0]  exp_d_pipe   [0:L-1];
+    logic [N-1:0]    exp_sat_pipe [0:L-1];
     logic            has_seen_valid_out;
     logic [N*8-1:0]  last_valid_out_data;
 
     always @(posedge CLK_i) begin
         if (!RST_i) begin
             for (int k = 0; k < L; k++) begin
-                exp_v_pipe[k] <= 1'b0;
-                exp_d_pipe[k] <= '0;
+                exp_v_pipe[k]   <= 1'b0;
+                exp_d_pipe[k]   <= '0;
+                exp_sat_pipe[k] <= '0;
             end
             has_seen_valid_out <= 1'b0;
         end else begin
@@ -199,6 +228,14 @@ module tb_requant_pc;
                         end
                     end
                 end
+                if ($isunknown(out_sat_o) || (out_sat_o !== exp_sat_pipe[L-1])) begin
+                    if (test_errors < 20) begin
+                        $display("[ERROR][%s] Cycle %0t out_sat_o mismatch! Expected=0x%04h, Actual=0x%04h",
+                                 cur_test_id, $time, exp_sat_pipe[L-1], out_sat_o);
+                    end
+                    test_errors++;
+                    total_errors++;
+                end
             end else if (has_seen_valid_out) begin
                 // Kiểm tra giữ dữ liệu (hold value) khi không có valid ở tầng cuối (RQ_015)
                 if (out_data_o !== last_valid_out_data) begin
@@ -211,11 +248,13 @@ module tb_requant_pc;
 
             // 4. Dịch ống tham chiếu cho chu kỳ tiếp theo
             for (int k = L-1; k > 0; k--) begin
-                exp_v_pipe[k] <= exp_v_pipe[k-1];
-                exp_d_pipe[k] <= exp_d_pipe[k-1];
+                exp_v_pipe[k]   <= exp_v_pipe[k-1];
+                exp_d_pipe[k]   <= exp_d_pipe[k-1];
+                exp_sat_pipe[k] <= exp_sat_pipe[k-1];
             end
-            exp_v_pipe[0] <= in_valid_i;
-            exp_d_pipe[0] <= in_valid_i ? golden_requant_row(acc_i, bias_i, mult_i, shift_i, zp_i) : '0;
+            exp_v_pipe[0]   <= in_valid_i;
+            exp_d_pipe[0]   <= in_valid_i ? golden_requant_row(acc_i, bias_i, mult_i, shift_i, zp_i) : '0;
+            exp_sat_pipe[0] <= in_valid_i ? golden_sat_row(acc_i, bias_i, mult_i, shift_i, zp_i, sat_sym_i) : '0;
         end
     end
 
@@ -229,6 +268,7 @@ module tb_requant_pc;
         mult_i     = '0;
         shift_i    = '0;
         zp_i       = '0;
+        sat_sym_i  = 1'b0;
     endtask
 
     task automatic apply_reset(input int low_cycles = 10);
@@ -765,6 +805,24 @@ module tb_requant_pc;
         clear_inputs();
         wait_cycles(15);
         end_test("RQ_016");
+
+        // ---------------------------------------------------------------------
+        // RQ_017 (Tier 1 #7): Kiểm tra chế độ sat_sym_i=1 (đối xứng [-127,127])
+        // ---------------------------------------------------------------------
+        begin_test("RQ_017", "Tier 1 sat_sym_i=1: y=-128 sets out_sat_o=1 while y=-127/127 sets 0");
+        @(negedge CLK_i);
+        sat_sym_i  = 1'b1;
+        in_valid_i = 1'b1;
+        for (int i = 0; i < N; i++) begin
+            logic signed [31:0] v;
+            v = (i == 0) ? -32'sd128 : (i == 1) ? -32'sd127 : (i == 2) ? 32'sd127 : (i == 3) ? 32'sd128 : -32'sd200;
+            set_lane(i, v, 32'sd0, 32'sd1, 8'd0, 32'sd0);
+        end
+        @(negedge CLK_i);
+        in_valid_i = 1'b0;
+        wait_cycles(12);
+        sat_sym_i = 1'b0;
+        end_test("RQ_017");
 
         //======================================================================
         // BÁO CÁO TỔNG KẾT & FUNCTIONAL COVERAGE

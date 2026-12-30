@@ -1,4 +1,5 @@
 `timescale 1ns / 1ps
+`default_nettype none
 //////////////////////////////////////////////////////////////////////////////////
 // Module Name: systolic_dataflow_ctrl   (v7: chunk pipelining)
 //
@@ -49,11 +50,12 @@ module systolic_dataflow_ctrl #(
 
     reg [1:0]  state_r;
     reg [31:0] k_cnt_r;
+    reg [31:0] k_dim_m1_r;          // pre-registered k_dim_config_i - 1 (cuts 250 MHz critical path)
     reg [7:0]  since_start_r;       // so chu ky ke tu luc bat dau chunk gan nhat (bao hoa o 255)
 
     wire curr_vld_w = (state_r == RUN);
     wire curr_clr_w = (state_r == RUN && k_cnt_r == 0);
-    wire curr_lst_w = (state_r == RUN && k_cnt_r == k_dim_config_i - 1);
+    wire curr_lst_w = (state_r == RUN && k_cnt_r == k_dim_m1_r);
 
     reg vld_d1_r, clr_d1_r, lst_d1_r;
 
@@ -70,6 +72,7 @@ module systolic_dataflow_ctrl #(
         if (!RST_i) begin
             state_r <= IDLE;
             k_cnt_r <= 0;
+            k_dim_m1_r <= 32'd0;
             bram_rd_addr_o <= 0;
             clear_bram_ready_o <= 0;
             since_start_r <= 8'd255;
@@ -78,6 +81,7 @@ module systolic_dataflow_ctrl #(
             clr_d1_r <= 0; clear_delay_o <= 0;
             lst_d1_r <= 0; last_mac_delay_o <= 0;
         end else begin
+            k_dim_m1_r <= k_dim_config_i - 32'd1;
             vld_d1_r <= curr_vld_w; valid_delay_o <= vld_d1_r;
             clr_d1_r <= curr_clr_w; clear_delay_o <= clr_d1_r;
             lst_d1_r <= curr_lst_w; last_mac_delay_o <= lst_d1_r;
@@ -96,7 +100,7 @@ module systolic_dataflow_ctrl #(
                 end
 
                 RUN: begin
-                    if (k_cnt_r == k_dim_config_i - 1) begin
+                    if (k_cnt_r == k_dim_m1_r) begin
                         clear_bram_ready_o <= 1'b1;
                         if (go_chain_w) begin
                             // zero-bubble: chunk ke bat dau ngay chu ky sau.
@@ -128,3 +132,4 @@ module systolic_dataflow_ctrl #(
         end
     end
 endmodule
+`default_nettype wire

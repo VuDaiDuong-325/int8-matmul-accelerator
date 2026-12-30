@@ -1,3 +1,6 @@
+`timescale 1ns / 1ps
+`default_nettype none
+
 module post_accumulator #(
     parameter N      = 16,   // Kích thước systolic array (số cột/hàng)
     parameter DATA_W = 32    // Độ rộng mỗi phần tử (INT32)
@@ -27,9 +30,11 @@ module post_accumulator #(
     localparam S_OUTPUT = 1'b1;   // Pha xuất kết quả
  
     reg        state_r;
-    reg  [4:0] row_cnt_r;    // Hàng đang nhận (0..N-1)
-    reg [31:0] tile_cnt_r;   // Tile đang nhận (0..num_k_tiles-1)
-    reg  [4:0] out_cnt_r;    // Hàng đang xuất (0..N, N = báo kết thúc)
+    reg  [4:0] row_cnt_r;     // Hàng đang nhận (0..N-1)
+    reg [31:0] tile_cnt_r;    // Tile đang nhận (0..num_k_tiles-1)
+    reg [31:0] tile_cnt_p1_r; // tile_cnt_r + 1 (loại bỏ bộ trừ 32-bit trên đường găng 250 MHz)
+    reg [31:0] num_k_tiles_r; // bản đăng ký cục bộ của num_k_tiles_i
+    reg  [4:0] out_cnt_r;     // Hàng đang xuất (0..N, N = báo kết thúc)
  
     // ── Bộ đệm tích lũy: distributed-RAM N×(N×32b) ──────────────────────────
     (* ram_style = "distributed" *)
@@ -54,6 +59,8 @@ module post_accumulator #(
             state_r         <= S_RECV;
             row_cnt_r       <= 5'd0;
             tile_cnt_r      <= 32'd0;
+            tile_cnt_p1_r   <= 32'd1;
+            num_k_tiles_r   <= 32'd1;
             out_cnt_r       <= 5'd0;
             s_axis_tready_o <= 1'b1;
             m_axis_tvalid_o <= 1'b0;
@@ -61,6 +68,7 @@ module post_accumulator #(
             m_axis_tuser_o  <= 1'b0;
             m_axis_tdata_o  <= {(N*DATA_W){1'b0}};
         end else begin
+            num_k_tiles_r <= num_k_tiles_i;
             case (state_r)
  
                 // =============================================================
@@ -77,14 +85,16 @@ module post_accumulator #(
  
                         if (row_cnt_r == N[4:0] - 1) begin
                             row_cnt_r <= 5'd0;
-                            if (tile_cnt_r >= num_k_tiles_i - 32'd1) begin
+                            if (tile_cnt_p1_r >= num_k_tiles_r) begin
                                 // Đủ tiles → chuyển sang xuất
                                 tile_cnt_r      <= 32'd0;
+                                tile_cnt_p1_r   <= 32'd1;
                                 out_cnt_r       <= 5'd0;
                                 s_axis_tready_o <= 1'b0;
                                 state_r         <= S_OUTPUT;
                             end else begin
-                                tile_cnt_r <= tile_cnt_r + 32'd1;
+                                tile_cnt_r    <= tile_cnt_r + 32'd1;
+                                tile_cnt_p1_r <= tile_cnt_p1_r + 32'd1;
                             end
                         end else begin
                             row_cnt_r <= row_cnt_r + 5'd1;
@@ -134,3 +144,4 @@ module post_accumulator #(
     end
  
 endmodule
+`default_nettype wire
