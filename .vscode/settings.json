@@ -1,0 +1,27 @@
+{
+  "files.eol": "\n",
+  "files.encoding": "utf8",
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+  "editor.insertSpaces": true,
+  "editor.tabSize": 4,
+  "files.associations": {
+    "*.xdc": "tcl",
+    "*.vh": "verilog",
+    "*.svh": "systemverilog"
+  },
+  "files.exclude": {
+    "**/vivado_proj": true,
+    "**/sim_build": true,
+    "**/xsim.dir": true,
+    "**/.Xil": true,
+    "**/__pycache__": true
+  },
+  "search.exclude": {
+    "**/vivado_proj": true,
+    "**/sim_build": true,
+    "**/xsim.dir": true,
+    "**/.Xil": true,
+    "**/outputs": true
+  }
+}

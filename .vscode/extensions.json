@@ -1,0 +1,10 @@
+{
+  "recommendations": [
+    "mshr-h.veriloghdl",
+    "ms-vscode.cpptools",
+    "ms-python.python",
+    "bitlang.tcl",
+    "editorconfig.editorconfig",
+    "mechatroner.rainbow-csv"
+  ]
+}
