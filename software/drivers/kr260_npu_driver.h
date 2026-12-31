@@ -375,8 +375,8 @@ static inline int npu_run(npu_t *d, const npu_layout_t *l, uint32_t M, uint32_t 
     {
         double tw = npu_now();
         while (d->regs[NPU_REG_CTRL] & NPU_ST_BUSY) {
-            if (npu_now() - tw > 0.005) {
-                fprintf(stderr, "[npu] BUSY: PL van dang chay truoc khi nap lenh moi (ctrl=0x%x)\n", d->regs[NPU_REG_CTRL]);
+            if (npu_now() - tw > 0.5) {
+                fprintf(stderr, "[npu] BUSY: PL van dang chay >500ms truoc khi nap lenh moi (ctrl=0x%x)\n", d->regs[NPU_REG_CTRL]);
                 return -3;
             }
         }

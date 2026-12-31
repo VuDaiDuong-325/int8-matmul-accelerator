@@ -82,16 +82,20 @@ Prior to on-board FPGA deployment, the entire RTL hierarchy is linted (`0` error
 
 ## On-Board Verification & Benchmark Results (`Kria KR260 @ 250 MHz`, `v3.1`)
 
-> **Status:** `***` denotes values pending final on-board KR260 re-measurement using the `Level 3A v3.1` (`0x0009_0002 @ 250 MHz`) bitstream (`sudo ./gemm_test --sweep`, `mode=3` verifying both **INT8** and **raw INT32** outputs against the CPU reference, `seed=42`).
+Measured directly on the **Xilinx Kria KR260** with the hardened **`Level 3A v3.1` (`HW_VERSION = 0x0009_0002 @ 250.000 MHz`)** bitstream (`sudo env NPU_PL_OK=1 ./gemm_test --sweep`, `mode=3` verifying both **INT8** and **raw INT32** outputs simultaneously against the CPU reference, edge-biased random inputs in $[-128, 127]$, `seed=42`). **PASS** indicates a 100% bit-exact match on all output elements and `0` corrupted DDR padding bytes:
 
 | Case | Matrix Shape ($M \times K \times N$) | $k_{\text{dim}}$ | CPU Ref (ms) | Transfer In (ms) | HW Exec (ms) | Transfer Out (ms) | Total HW (ms) | HW Throughput (GOPS) | Speedup (Total / Compute) | Status |
 | :-: | :--- | :-: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :-: |
-| 1 | `1 x 1 x 1` | 32 | `***` | `***` | `***` | `***` | `***` | `***` | `***` | `***` |
-| 2 | `256 x 256 x 256` | 128 | `***` | `***` | `***` | `***` | `***` | `***` | `***` | `***` |
-| 3 | `512 x 512 x 512` | 128 | `***` | `***` | `***` | `***` | `***` | `***` | `***` | `***` |
-| 4 | `17 x 33 x 19` | 64 | `***` | `***` | `***` | `***` | `***` | `***` | `***` | `***` |
-| 5 | `257 x 257 x 257` | 64 | `***` | `***` | `***` | `***` | `***` | `***` | `***` | `***` |
-| 6 | `2048 x 32 x 2048` | 32 | `***` | `***` | `***` | `***` | `***` | `***` | `***` | `***` |
+| 1 | `1 x 1 x 1` | 32 | 0.003 | 0.003 | 0.002 | 0.001 | 0.006 | 0.0009 | **0.48x / 1.28x** | **PASS** |
+| 2 | `256 x 256 x 256` | 128 | 67.520 | 0.041 | 0.704 | 0.398 | 1.143 | **47.68** | **59.08x / 95.94x** | **PASS** |
+| 3 | `512 x 512 x 512` | 128 | 522.459 | 0.266 | 3.662 | 1.740 | 5.668 | **73.30** | **92.17x / 142.67x** | **PASS** |
+| 4 | `17 x 33 x 19` | 64 | 0.061 | 0.002 | 0.009 | 0.002 | 0.014 | 2.30 | **4.43x / 6.56x** | **PASS** |
+| 5 | `257 x 257 x 257` | 64 | 67.708 | 0.044 | 0.838 | 0.185 | 1.067 | **40.49** | **63.43x / 80.76x** | **PASS** |
+| 6 | `2048 x 32 x 2048` | 32 | 736.162 | 0.131 | 28.024 | 29.384 | 57.539 | 9.58 | **12.79x / 26.27x** | **PASS** |
+
+* **Additional On-Board `v3.1` (`0x0009_0002 @ 250 MHz`) Verification:**
+  * **10-Case Boundary / Irregular Shape Suite (`mode=1`, INT8):** **`10/10` PASS** bit-exact (including `1×1×1`, `1×300×1`, `255×1×300`, `513×129×255`, `2048×32×2048`, and `1500×100×1037` reaching **`94.23 GOPS` / `204.76x`** compute speedup).
+  * **41-Layer Qwen2-Audio GEMM Suite (`run_all_functions.py`):** **`41/41` PASS** bit-exact (`0` INT8 / INT32 mismatches), reaching **`126.16 GOPS` (`98.56%`** of the `128.0 GOPS` theoretical ceiling on `L00/fc2`).
 
 ---
 
