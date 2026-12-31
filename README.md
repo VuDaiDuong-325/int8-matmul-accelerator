@@ -75,7 +75,7 @@ Prior to on-board FPGA deployment, the entire RTL hierarchy is linted (`0` error
 | [`tb_requant_pc.sv`](hardware/sim/testbench/tb_requant_pc.sv) | [`tb_requant_pc_vp.csv`](hardware/sim/testplan/tb_requant_pc_vp.csv) | `int32_int8_requant_pc` (`int32_int8_rescale.v`) | **17** (`RQ_001..017`) | 7-cycle latency, 33b/65b signed overflow, `shift=0/1/62`, 0.5-LSB round-half-up, symmetric saturation `sat_sym_i` & `out_sat_o`. **PASS (`0` errors)** |
 | [`tb_axil_regs.sv`](hardware/sim/testbench/tb_axil_regs.sv) | [`tb_axil_regs_vp.csv`](hardware/sim/testplan/tb_axil_regs_vp.csv) | `gemm_l2_axi_lite_regs` (`gemm_l2_axi_lite_regs.v`) | **19** (`AXL_001..019`) | Full 4-lane `WSTRB[3:0]`, stalled `B`/`R` back-pressure, `BUSY` config/start lock, 12-bit 4 KB non-aliasing, Clear-on-Read `done_sticky`/`irq_o` (3 seeds). **PASS (`0` errors)** |
 | [`tb_gemm_compute_core.sv`](hardware/sim/testbench/tb_gemm_compute_core.sv) | [`tb_gemm_compute_core_vp.csv`](hardware/sim/testplan/tb_gemm_compute_core_vp.csv) | `gemm_compute_core` (+ 7 submodules) | **16** (`CC_001..016`) | Diagonal skew wavefront, $K=4096$ signed extremes, `MIN_PERIOD=48` guard, zero-bubble ping-pong chaining, `core_run_o`, FIFO C back-pressure. **PASS (`0` errors)** |
-| [`tb_gemv_engine_64mac.sv`](hardware/sim/testbench/tb_gemv_engine_64mac.sv) | — | `gemv_engine_64mac` + `gemv_mac_lane` | **6** | 4-port parallel striped `B0..B3` streaming, arbitrary $K/N$ tails, asymmetric DMA stalls, signed extremes. **PASS (`0` errors)** |
+| [`tb_gemv_engine_64mac.sv`](hardware/sim/testbench/tb_gemv_engine_64mac.sv) | [`tb_gemv_engine_64mac_vp.csv`](hardware/sim/testplan/tb_gemv_engine_64mac_vp.csv) | `gemv_engine_64mac` + `gemv_mac_lane` | **6** (`GV_001..006`) | 4-port parallel striped `B0..B3` streaming (`17` jobs), odd $K/N$ padding immunity, Qwen2 Decode shapes (`qkv` `99.59%` eff), `0/30/60/80%` asymmetric DDR skew, negative config rejection, multi-command `B` chunking. **PASS (`0` errors)** |
 | [`tb_gemm_top_l2.sv`](hardware/sim/testbench/tb_gemm_top_l2.sv) | [`tb_gemm_top_l2_vp.csv`](hardware/sim/testplan/tb_gemm_top_l2_vp.csv) | `gemm_top_l2` (`l2_tiling_agu.v` + `gemv_engine_64mac.v` + `gemv_post_s2mm.v`) + `gemm_l2_axi_lite_regs` | **19** (`TOP_001..019`) | All 3 output modes, GEMM + GEMV64 striped mode, invalid-config checks, odd $M/K/N$ canary guards, multi-channel DMA stalls, `TOP_019` S2MM `DECERR`/`SLVERR` & recovery. **PASS (`0` errors)** |
 
 ---
@@ -112,7 +112,7 @@ int8-matmul-accelerator/
 ├── hardware/
 │   ├── rtl_ip/                        # 18 Verilog-2001 RTL modules (16x16 OS GEMM + 64-MAC GEMV + Shared Requant + AXI-Lite)
 │   ├── sim/
-│   │   ├── testplan/                  # CSV verification plans (*_vp.csv, 1-to-1 Test_ID traceable)
+│   │   ├── testplan/                  # 5 CSV verification plans (*_vp.csv, 77 tests, 1-to-1 Test_ID traceable)
 │   │   └── testbench/                 # 5 self-checking SystemVerilog testbenches (77 tests, Vivado xsim)
 │   └── system/
 │       ├── gemm_system.v              # Synthesized Block Design netlist
