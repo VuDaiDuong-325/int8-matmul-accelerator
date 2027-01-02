@@ -230,6 +230,22 @@ module tb_gemm_top_l2;
     );
 
     // Khởi tạo DUT: gemm_top_l2
+    // Behavioral MM2S: one successful status on each accepted packet end.
+    wire mm2s_sts_tready;
+    wire mm2s_sts_tvalid = mm2s_tvalid && mm2s_tready && mm2s_tlast;
+    wire [7:0] mm2s_sts_tdata = 8'h80;
+    wire mm2s_b0_sts_tready;
+    wire mm2s_b0_sts_tvalid = mm2s_b_tvalid[0] && mm2s_b_tready[0] && mm2s_b_tlast[0];
+    wire [7:0] mm2s_b0_sts_tdata = 8'h80;
+    wire mm2s_b1_sts_tready;
+    wire mm2s_b1_sts_tvalid = mm2s_b_tvalid[1] && mm2s_b_tready[1] && mm2s_b_tlast[1];
+    wire [7:0] mm2s_b1_sts_tdata = 8'h80;
+    wire mm2s_b2_sts_tready;
+    wire mm2s_b2_sts_tvalid = mm2s_b_tvalid[2] && mm2s_b_tready[2] && mm2s_b_tlast[2];
+    wire [7:0] mm2s_b2_sts_tdata = 8'h80;
+    wire mm2s_b3_sts_tready;
+    wire mm2s_b3_sts_tvalid = mm2s_b_tvalid[3] && mm2s_b_tready[3] && mm2s_b_tlast[3];
+    wire [7:0] mm2s_b3_sts_tdata = 8'h80;
     gemm_top_l2 #(
         .N         (N),
         .M_BLK     (M_BLK),
@@ -274,6 +290,21 @@ module tb_gemm_top_l2;
         .perf_cyc_core_run_o (perf_cyc_core_run_o),
         .sat_status_o        (sat_status_o),
         .sat_row_mask_o      (sat_row_mask_o),
+        .mm2s_sts_tdata(mm2s_sts_tdata),
+        .mm2s_sts_tvalid(mm2s_sts_tvalid),
+        .mm2s_sts_tready(mm2s_sts_tready),
+        .mm2s_b0_sts_tdata(mm2s_b0_sts_tdata),
+        .mm2s_b0_sts_tvalid(mm2s_b0_sts_tvalid),
+        .mm2s_b0_sts_tready(mm2s_b0_sts_tready),
+        .mm2s_b1_sts_tdata(mm2s_b1_sts_tdata),
+        .mm2s_b1_sts_tvalid(mm2s_b1_sts_tvalid),
+        .mm2s_b1_sts_tready(mm2s_b1_sts_tready),
+        .mm2s_b2_sts_tdata(mm2s_b2_sts_tdata),
+        .mm2s_b2_sts_tvalid(mm2s_b2_sts_tvalid),
+        .mm2s_b2_sts_tready(mm2s_b2_sts_tready),
+        .mm2s_b3_sts_tdata(mm2s_b3_sts_tdata),
+        .mm2s_b3_sts_tvalid(mm2s_b3_sts_tvalid),
+        .mm2s_b3_sts_tready(mm2s_b3_sts_tready),
         .mm2s_cmd_tdata  (mm2s_cmd_tdata),
         .mm2s_cmd_tvalid (mm2s_cmd_tvalid),
         .mm2s_cmd_tready (mm2s_cmd_tready),
@@ -1507,7 +1538,7 @@ module tb_gemm_top_l2;
 
             // Kiểm tra đọc thanh ghi HW_VERSION 0x40 qua AXI-Lite
             axil_read(8'h40, rdata);
-            if (rdata !== 32'h0009_0002) begin
+            if (rdata !== 32'h0009_0003) begin
                 $display("[ERROR][TOP_016] HW_VERSION mismatch: 0x%08h", rdata);
                 test_errors++; total_errors++;
             end
@@ -1593,8 +1624,8 @@ module tb_gemm_top_l2;
 
             use_axil_ctrl = 1'b1;
             axil_read(8'h40, rdata);
-            if (rdata !== 32'h0009_0002) begin
-                $display("[ERROR][TOP_017] HW_VERSION=0x%08h (expected 0x00090002)", rdata);
+            if (rdata !== 32'h0009_0003) begin
+                $display("[ERROR][TOP_017] HW_VERSION=0x%08h (expected 0x00090003)", rdata);
                 test_errors++; total_errors++;
             end
 

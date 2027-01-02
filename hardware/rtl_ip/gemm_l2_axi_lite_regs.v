@@ -26,12 +26,12 @@
 //           read : bit0 = 0
 //                  bit1 = busy        (RO, mức)
 //                  bit2 = done_sticky (RO, giữ đến khi đọc hoặc start mới)
-//                  bit3 = err         (RO, cấu hình sai -> không chạy; xóa khi start hợp lệ)
+//                  bit3 = err         (RO, cấu hình hoặc lỗi DMA; xóa khi start hợp lệ)
 //   0x30  RW  lda                  [31:0]   stride dòng A (byte), bội 16, >= ceil16(K)
 //   0x34  RW  ldb                  [31:0]   stride dòng B (byte), bội 16, >= ceil16(N)
 //   0x38  RW  base_c32             [31:0]   C INT32 output (little-endian)
 //   0x3C  RW  ldc32                [31:0]   stride dòng C INT32 (byte), bội 16, >= 4*N
-//   0x40  RO  hw_version           = 0x0009_0002  (Level 3A v3.1: AXI-Lite full backpressure + busy guard + 250 MHz timing)
+//   0x40  RO  hw_version           = 0x0009_0003  (Level 3A v3.1 MM2S: read status + AXI-Lite full backpressure + busy guard)
 //   0x44  RO  perf_cyc_busy        [31:0]   tong chu ky busy
 //   0x48  RO  perf_cyc_fetch_b     [31:0]   chu ky doc B (F_B_CMD/F_B_DATA hoac 4xHP beat)
 //   0x4C  RO  perf_cyc_wait_gbuf   [31:0]   chu ky stall doi GBUF/4xHP
@@ -113,7 +113,7 @@ module gemm_l2_axi_lite_regs #(
     input  wire [255:0]      sat_row_mask_i
 );
 
-    localparam [31:0] HW_VERSION = 32'h0009_0002;
+    localparam [31:0] HW_VERSION = 32'h0009_0003;
 
     // ===== Thanh ghi cfg =====
     reg [DIM_W-1:0]  r_m_total_r, r_n_total_r, r_k_total_r, r_k_dim_r;

@@ -25,7 +25,7 @@ module gemm_top_l2 #(
     parameter BRAM_DEPTH = 1024
 )(
     (* X_INTERFACE_INFO = "xilinx.com:signal:clock:1.0 CLK_i CLK" *)
-    (* X_INTERFACE_PARAMETER = "ASSOCIATED_RESET RST_i, ASSOCIATED_BUSIF mm2s_cmd:mm2s:s2mm_cmd:s2mm:s2mm_sts:mm2s_b0_cmd:mm2s_b0:mm2s_b1_cmd:mm2s_b1:mm2s_b2_cmd:mm2s_b2:mm2s_b3_cmd:mm2s_b3" *)
+    (* X_INTERFACE_PARAMETER = "ASSOCIATED_RESET RST_i, ASSOCIATED_BUSIF mm2s_cmd:mm2s:s2mm_cmd:s2mm:s2mm_sts:mm2s_b0_cmd:mm2s_b0:mm2s_b1_cmd:mm2s_b1:mm2s_b2_cmd:mm2s_b2:mm2s_b3_cmd:mm2s_b3:mm2s_sts:mm2s_b0_sts:mm2s_b1_sts:mm2s_b2_sts:mm2s_b3_sts" *)
     input  wire           CLK_i,
     (* X_INTERFACE_INFO = "xilinx.com:signal:reset:1.0 RST_i RST" *)
     input  wire           RST_i,
@@ -67,6 +67,37 @@ module gemm_top_l2 #(
     output wire [255:0]       sat_row_mask_o,
 
     // Kenh AC (HPC0: MM2S cho A/PRAM/B-16x16 + S2MM cho C8/C32)
+    (* X_INTERFACE_INFO = "xilinx.com:interface:axis:1.0 mm2s_sts TDATA" *)
+    input  wire [7:0]  mm2s_sts_tdata,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:axis:1.0 mm2s_sts TVALID" *)
+    input  wire        mm2s_sts_tvalid,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:axis:1.0 mm2s_sts TREADY" *)
+    output wire        mm2s_sts_tready,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:axis:1.0 mm2s_b0_sts TDATA" *)
+    input  wire [7:0]  mm2s_b0_sts_tdata,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:axis:1.0 mm2s_b0_sts TVALID" *)
+    input  wire        mm2s_b0_sts_tvalid,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:axis:1.0 mm2s_b0_sts TREADY" *)
+    output wire        mm2s_b0_sts_tready,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:axis:1.0 mm2s_b1_sts TDATA" *)
+    input  wire [7:0]  mm2s_b1_sts_tdata,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:axis:1.0 mm2s_b1_sts TVALID" *)
+    input  wire        mm2s_b1_sts_tvalid,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:axis:1.0 mm2s_b1_sts TREADY" *)
+    output wire        mm2s_b1_sts_tready,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:axis:1.0 mm2s_b2_sts TDATA" *)
+    input  wire [7:0]  mm2s_b2_sts_tdata,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:axis:1.0 mm2s_b2_sts TVALID" *)
+    input  wire        mm2s_b2_sts_tvalid,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:axis:1.0 mm2s_b2_sts TREADY" *)
+    output wire        mm2s_b2_sts_tready,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:axis:1.0 mm2s_b3_sts TDATA" *)
+    input  wire [7:0]  mm2s_b3_sts_tdata,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:axis:1.0 mm2s_b3_sts TVALID" *)
+    input  wire        mm2s_b3_sts_tvalid,
+    (* X_INTERFACE_INFO = "xilinx.com:interface:axis:1.0 mm2s_b3_sts TREADY" *)
+    output wire        mm2s_b3_sts_tready,
+
     output wire [71:0]        mm2s_cmd_tdata,
     output wire               mm2s_cmd_tvalid,
     input  wire               mm2s_cmd_tready,
@@ -145,7 +176,10 @@ module gemm_top_l2 #(
     wire gemv_busy_w, gemv_done_w, gemv_err_w, gemv_a_loaded_w;
     wire post_busy_w, post_done_w, post_err_w;
 
-    wire any_busy_w = agu_busy_w || gemv_active_r;
+    // Each accepted MM2S command produces exactly one status, independent of TLAST.
+    // Never publish DONE (or accept another job) while read responses are pending.
+    reg wait_read_status_r;
+    wire any_busy_w = agu_busy_w || gemv_active_r || wait_read_status_r;
     wire start_gemm_w = start_i && !any_busy_w && !cfg_gemv_mode_i;
     wire start_gemv_w = start_i && !any_busy_w &&  cfg_gemv_mode_i && gemv_cfg_ok_w;
 
@@ -444,10 +478,71 @@ module gemm_top_l2 #(
         else if (gemv_active_r) gv_tot_busy_r <= gv_tot_busy_r + 32'd1;
     end
 
-    assign busy_o = gemv_active_r ? (gemv_busy_w || post_busy_w) : agu_busy_w;
-    assign done_o = gemv_active_r ? post_done_w : (gemv_err_done_r || agu_done_w);
-    assign err_o  = last_mode_gemv_r ? (gemv_err_r || gemv_err_w || post_err_w) : agu_err_w;
+    // All five CMD/STS interfaces use CLK_i. Always consume status, including
+    // error-only completions that do not supply enough data for the core.
+    wire [4:0] read_issue_w, read_reply_w, read_failed_w;
+    assign mm2s_sts_tready = 1'b1;
+    assign read_issue_w[0] = mm2s_cmd_tvalid && mm2s_cmd_tready;
+    assign read_reply_w[0] = mm2s_sts_tvalid && mm2s_sts_tready;
+    assign read_failed_w[0] = read_reply_w[0] && (mm2s_sts_tdata[7:4] != 4'h8);
+    assign mm2s_b0_sts_tready = 1'b1;
+    assign read_issue_w[1] = mm2s_b0_cmd_tvalid && mm2s_b0_cmd_tready;
+    assign read_reply_w[1] = mm2s_b0_sts_tvalid && mm2s_b0_sts_tready;
+    assign read_failed_w[1] = read_reply_w[1] && (mm2s_b0_sts_tdata[7:4] != 4'h8);
+    assign mm2s_b1_sts_tready = 1'b1;
+    assign read_issue_w[2] = mm2s_b1_cmd_tvalid && mm2s_b1_cmd_tready;
+    assign read_reply_w[2] = mm2s_b1_sts_tvalid && mm2s_b1_sts_tready;
+    assign read_failed_w[2] = read_reply_w[2] && (mm2s_b1_sts_tdata[7:4] != 4'h8);
+    assign mm2s_b2_sts_tready = 1'b1;
+    assign read_issue_w[3] = mm2s_b2_cmd_tvalid && mm2s_b2_cmd_tready;
+    assign read_reply_w[3] = mm2s_b2_sts_tvalid && mm2s_b2_sts_tready;
+    assign read_failed_w[3] = read_reply_w[3] && (mm2s_b2_sts_tdata[7:4] != 4'h8);
+    assign mm2s_b3_sts_tready = 1'b1;
+    assign read_issue_w[4] = mm2s_b3_cmd_tvalid && mm2s_b3_cmd_tready;
+    assign read_reply_w[4] = mm2s_b3_sts_tvalid && mm2s_b3_sts_tready;
+    assign read_failed_w[4] = read_reply_w[4] && (mm2s_b3_sts_tdata[7:4] != 4'h8);
 
+    // Separate counters: one port must never retire another port's command.
+    // 16 bits exceeds the DataMover command FIFO plus in-flight burst capacity.
+    wire [4:0] pending_w;
+    genvar port_idx;
+    generate
+        for (port_idx=0; port_idx<5; port_idx=port_idx+1) begin : read_tracker
+            reg [15:0] outstanding_r;
+            always @(posedge CLK_i) begin
+                if (!RST_i) outstanding_r <= 16'd0;
+                else case ({read_issue_w[port_idx],read_reply_w[port_idx]})
+                    2'b10: outstanding_r <= outstanding_r + 16'd1;
+                    2'b01: if (outstanding_r != 0) outstanding_r <= outstanding_r - 16'd1;
+                    default: outstanding_r <= outstanding_r;
+                endcase
+            end
+            assign pending_w[port_idx] = |outstanding_r;
+        end
+    endgenerate
+
+    wire core_done_w = gemv_active_r ? post_done_w : (gemv_err_done_r || agu_done_w);
+    wire job_start_w = start_i && !any_busy_w;
+    wire draining_w = |pending_w || |read_issue_w;
+    reg read_err_r;
+    always @(posedge CLK_i) begin
+        if (!RST_i) begin
+            read_err_r <= 1'b0;
+            wait_read_status_r <= 1'b0;
+        end else begin
+            if (job_start_w) read_err_r <= 1'b0;
+            if (|read_failed_w) read_err_r <= 1'b1;
+            if (core_done_w) wait_read_status_r <= draining_w;
+            else if (!draining_w) wait_read_status_r <= 1'b0;
+        end
+    end
+
+    assign busy_o = wait_read_status_r || (core_done_w && draining_w) ||
+                    (gemv_active_r ? (gemv_busy_w || post_busy_w) : agu_busy_w);
+    assign done_o = (core_done_w || wait_read_status_r) && !draining_w;
+    // Sticky until the next accepted job. ERR while BUSY does not release DMA buffers.
+    assign err_o = read_err_r ||
+                   (last_mode_gemv_r ? (gemv_err_r || gemv_err_w || post_err_w) : agu_err_w);
     assign perf_cyc_busy_o      = last_mode_gemv_r ? gv_tot_busy_r : agu_p_busy;
     assign perf_cyc_fetch_b_o   = last_mode_gemv_r ? gv_p_fb       : agu_p_fb;
     assign perf_cyc_wait_gbuf_o = last_mode_gemv_r ? gv_p_wb       : agu_p_wg;

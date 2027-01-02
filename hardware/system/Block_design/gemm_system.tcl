@@ -677,7 +677,7 @@ Port;FD4A0000;FD4AFFFF;0|FPD;DPDMA;FD4C0000;FD4CFFFF;0|FPD;DDR_XMPU5_CFG;FD05000
     CONFIG.c_enable_s2mm {0} \
     CONFIG.c_include_mm2s {Full} \
     CONFIG.c_include_mm2s_dre {false} \
-    CONFIG.c_include_mm2s_stsfifo {false} \
+    CONFIG.c_include_mm2s_stsfifo {true} \
     CONFIG.c_m_axi_mm2s_data_width {128} \
     CONFIG.c_m_axis_mm2s_tdata_width {128} \
     CONFIG.c_mm2s_btt_used {23} \
@@ -698,7 +698,7 @@ Port;FD4A0000;FD4AFFFF;0|FPD;DPDMA;FD4C0000;FD4CFFFF;0|FPD;DDR_XMPU5_CFG;FD05000
     CONFIG.c_enable_s2mm {0} \
     CONFIG.c_include_mm2s {Full} \
     CONFIG.c_include_mm2s_dre {false} \
-    CONFIG.c_include_mm2s_stsfifo {false} \
+    CONFIG.c_include_mm2s_stsfifo {true} \
     CONFIG.c_m_axi_mm2s_data_width {128} \
     CONFIG.c_m_axis_mm2s_tdata_width {128} \
     CONFIG.c_mm2s_btt_used {23} \
@@ -719,7 +719,7 @@ Port;FD4A0000;FD4AFFFF;0|FPD;DPDMA;FD4C0000;FD4CFFFF;0|FPD;DDR_XMPU5_CFG;FD05000
     CONFIG.c_enable_s2mm {0} \
     CONFIG.c_include_mm2s {Full} \
     CONFIG.c_include_mm2s_dre {false} \
-    CONFIG.c_include_mm2s_stsfifo {false} \
+    CONFIG.c_include_mm2s_stsfifo {true} \
     CONFIG.c_m_axi_mm2s_data_width {128} \
     CONFIG.c_m_axis_mm2s_tdata_width {128} \
     CONFIG.c_mm2s_btt_used {23} \
@@ -740,7 +740,7 @@ Port;FD4A0000;FD4AFFFF;0|FPD;DPDMA;FD4C0000;FD4CFFFF;0|FPD;DDR_XMPU5_CFG;FD05000
     CONFIG.c_enable_s2mm {0} \
     CONFIG.c_include_mm2s {Full} \
     CONFIG.c_include_mm2s_dre {false} \
-    CONFIG.c_include_mm2s_stsfifo {false} \
+    CONFIG.c_include_mm2s_stsfifo {true} \
     CONFIG.c_m_axi_mm2s_data_width {128} \
     CONFIG.c_m_axis_mm2s_tdata_width {128} \
     CONFIG.c_mm2s_btt_used {23} \
@@ -784,6 +784,11 @@ Port;FD4A0000;FD4AFFFF;0|FPD;DPDMA;FD4C0000;FD4CFFFF;0|FPD;DDR_XMPU5_CFG;FD05000
 
   # Create interface connections
   connect_bd_intf_net -intf_net axi_datamover_0_M_AXIS_MM2S [get_bd_intf_pins gemm_top_l2_0/mm2s] [get_bd_intf_pins axi_datamover_0/M_AXIS_MM2S]
+  connect_bd_intf_net -intf_net axi_datamover_0_M_AXIS_MM2S_STS [get_bd_intf_pins gemm_top_l2_0/mm2s_sts] [get_bd_intf_pins axi_datamover_0/M_AXIS_MM2S_STS]
+  connect_bd_intf_net -intf_net axi_datamover_b0_M_AXIS_MM2S_STS [get_bd_intf_pins gemm_top_l2_0/mm2s_b0_sts] [get_bd_intf_pins axi_datamover_b0/M_AXIS_MM2S_STS]
+  connect_bd_intf_net -intf_net axi_datamover_b1_M_AXIS_MM2S_STS [get_bd_intf_pins gemm_top_l2_0/mm2s_b1_sts] [get_bd_intf_pins axi_datamover_b1/M_AXIS_MM2S_STS]
+  connect_bd_intf_net -intf_net axi_datamover_b2_M_AXIS_MM2S_STS [get_bd_intf_pins gemm_top_l2_0/mm2s_b2_sts] [get_bd_intf_pins axi_datamover_b2/M_AXIS_MM2S_STS]
+  connect_bd_intf_net -intf_net axi_datamover_b3_M_AXIS_MM2S_STS [get_bd_intf_pins gemm_top_l2_0/mm2s_b3_sts] [get_bd_intf_pins axi_datamover_b3/M_AXIS_MM2S_STS]
   connect_bd_intf_net -intf_net axi_datamover_0_M_AXIS_S2MM_STS [get_bd_intf_pins gemm_top_l2_0/s2mm_sts] [get_bd_intf_pins axi_datamover_0/M_AXIS_S2MM_STS]
   connect_bd_intf_net -intf_net axi_datamover_0_M_AXI_MM2S [get_bd_intf_pins axi_datamover_0/M_AXI_MM2S] [get_bd_intf_pins smartconnect_0/S00_AXI]
   connect_bd_intf_net -intf_net axi_datamover_0_M_AXI_S2MM [get_bd_intf_pins axi_datamover_0/M_AXI_S2MM] [get_bd_intf_pins smartconnect_0/S01_AXI]

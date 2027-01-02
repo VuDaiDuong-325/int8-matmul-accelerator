@@ -12,7 +12,7 @@ module tb_axil_regs;
     localparam int ADDR_W             = 32;
     localparam int DIM_W              = 20;
     localparam int CLK_NS             = 5; // 200 MHz
-    localparam logic [31:0] EXP_HW_VERSION = 32'h0009_0002;
+    localparam logic [31:0] EXP_HW_VERSION = 32'h0009_0003;
 
     // Tín hiệu AXI4-Lite & Control/Status
     logic                              S_AXI_ACLK;

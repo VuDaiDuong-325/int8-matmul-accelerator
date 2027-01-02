@@ -14,6 +14,9 @@
 module gemm_system
    ();
 
+  wire [7:0]axi_datamover_0_M_AXIS_MM2S_STS_TDATA;
+  wire axi_datamover_0_M_AXIS_MM2S_STS_TREADY;
+  wire axi_datamover_0_M_AXIS_MM2S_STS_TVALID;
   wire [127:0]axi_datamover_0_M_AXIS_MM2S_TDATA;
   wire axi_datamover_0_M_AXIS_MM2S_TLAST;
   wire axi_datamover_0_M_AXIS_MM2S_TREADY;
@@ -54,6 +57,9 @@ module gemm_system
   wire axi_datamover_0_M_AXI_S2MM_WREADY;
   wire [15:0]axi_datamover_0_M_AXI_S2MM_WSTRB;
   wire axi_datamover_0_M_AXI_S2MM_WVALID;
+  wire [7:0]axi_datamover_b0_M_AXIS_MM2S_STS_TDATA;
+  wire axi_datamover_b0_M_AXIS_MM2S_STS_TREADY;
+  wire axi_datamover_b0_M_AXIS_MM2S_STS_TVALID;
   wire [127:0]axi_datamover_b0_M_AXIS_MM2S_TDATA;
   wire axi_datamover_b0_M_AXIS_MM2S_TLAST;
   wire axi_datamover_b0_M_AXIS_MM2S_TREADY;
@@ -73,6 +79,9 @@ module gemm_system
   wire axi_datamover_b0_M_AXI_MM2S_RREADY;
   wire [1:0]axi_datamover_b0_M_AXI_MM2S_RRESP;
   wire axi_datamover_b0_M_AXI_MM2S_RVALID;
+  wire [7:0]axi_datamover_b1_M_AXIS_MM2S_STS_TDATA;
+  wire axi_datamover_b1_M_AXIS_MM2S_STS_TREADY;
+  wire axi_datamover_b1_M_AXIS_MM2S_STS_TVALID;
   wire [127:0]axi_datamover_b1_M_AXIS_MM2S_TDATA;
   wire axi_datamover_b1_M_AXIS_MM2S_TLAST;
   wire axi_datamover_b1_M_AXIS_MM2S_TREADY;
@@ -92,6 +101,9 @@ module gemm_system
   wire axi_datamover_b1_M_AXI_MM2S_RREADY;
   wire [1:0]axi_datamover_b1_M_AXI_MM2S_RRESP;
   wire axi_datamover_b1_M_AXI_MM2S_RVALID;
+  wire [7:0]axi_datamover_b2_M_AXIS_MM2S_STS_TDATA;
+  wire axi_datamover_b2_M_AXIS_MM2S_STS_TREADY;
+  wire axi_datamover_b2_M_AXIS_MM2S_STS_TVALID;
   wire [127:0]axi_datamover_b2_M_AXIS_MM2S_TDATA;
   wire axi_datamover_b2_M_AXIS_MM2S_TLAST;
   wire axi_datamover_b2_M_AXIS_MM2S_TREADY;
@@ -111,6 +123,9 @@ module gemm_system
   wire axi_datamover_b2_M_AXI_MM2S_RREADY;
   wire [1:0]axi_datamover_b2_M_AXI_MM2S_RRESP;
   wire axi_datamover_b2_M_AXI_MM2S_RVALID;
+  wire [7:0]axi_datamover_b3_M_AXIS_MM2S_STS_TDATA;
+  wire axi_datamover_b3_M_AXIS_MM2S_STS_TREADY;
+  wire axi_datamover_b3_M_AXIS_MM2S_STS_TVALID;
   wire [127:0]axi_datamover_b3_M_AXIS_MM2S_TDATA;
   wire axi_datamover_b3_M_AXIS_MM2S_TLAST;
   wire axi_datamover_b3_M_AXIS_MM2S_TREADY;
@@ -391,7 +406,9 @@ module gemm_system
         .m_axi_s2mm_wvalid(axi_datamover_0_M_AXI_S2MM_WVALID),
         .m_axis_mm2s_cmdsts_aclk(clk_wiz_0_clk_out1),
         .m_axis_mm2s_cmdsts_aresetn(rst_ps8_0_99M_peripheral_aresetn),
-        .m_axis_mm2s_sts_tready(1'b1),
+        .m_axis_mm2s_sts_tdata(axi_datamover_0_M_AXIS_MM2S_STS_TDATA),
+        .m_axis_mm2s_sts_tready(axi_datamover_0_M_AXIS_MM2S_STS_TREADY),
+        .m_axis_mm2s_sts_tvalid(axi_datamover_0_M_AXIS_MM2S_STS_TVALID),
         .m_axis_mm2s_tdata(axi_datamover_0_M_AXIS_MM2S_TDATA),
         .m_axis_mm2s_tlast(axi_datamover_0_M_AXIS_MM2S_TLAST),
         .m_axis_mm2s_tready(axi_datamover_0_M_AXIS_MM2S_TREADY),
@@ -432,7 +449,9 @@ module gemm_system
         .m_axi_mm2s_rvalid(axi_datamover_b0_M_AXI_MM2S_RVALID),
         .m_axis_mm2s_cmdsts_aclk(clk_wiz_0_clk_out1),
         .m_axis_mm2s_cmdsts_aresetn(rst_ps8_0_99M_peripheral_aresetn),
-        .m_axis_mm2s_sts_tready(1'b1),
+        .m_axis_mm2s_sts_tdata(axi_datamover_b0_M_AXIS_MM2S_STS_TDATA),
+        .m_axis_mm2s_sts_tready(axi_datamover_b0_M_AXIS_MM2S_STS_TREADY),
+        .m_axis_mm2s_sts_tvalid(axi_datamover_b0_M_AXIS_MM2S_STS_TVALID),
         .m_axis_mm2s_tdata(axi_datamover_b0_M_AXIS_MM2S_TDATA),
         .m_axis_mm2s_tlast(axi_datamover_b0_M_AXIS_MM2S_TLAST),
         .m_axis_mm2s_tready(axi_datamover_b0_M_AXIS_MM2S_TREADY),
@@ -460,7 +479,9 @@ module gemm_system
         .m_axi_mm2s_rvalid(axi_datamover_b1_M_AXI_MM2S_RVALID),
         .m_axis_mm2s_cmdsts_aclk(clk_wiz_0_clk_out1),
         .m_axis_mm2s_cmdsts_aresetn(rst_ps8_0_99M_peripheral_aresetn),
-        .m_axis_mm2s_sts_tready(1'b1),
+        .m_axis_mm2s_sts_tdata(axi_datamover_b1_M_AXIS_MM2S_STS_TDATA),
+        .m_axis_mm2s_sts_tready(axi_datamover_b1_M_AXIS_MM2S_STS_TREADY),
+        .m_axis_mm2s_sts_tvalid(axi_datamover_b1_M_AXIS_MM2S_STS_TVALID),
         .m_axis_mm2s_tdata(axi_datamover_b1_M_AXIS_MM2S_TDATA),
         .m_axis_mm2s_tlast(axi_datamover_b1_M_AXIS_MM2S_TLAST),
         .m_axis_mm2s_tready(axi_datamover_b1_M_AXIS_MM2S_TREADY),
@@ -488,7 +509,9 @@ module gemm_system
         .m_axi_mm2s_rvalid(axi_datamover_b2_M_AXI_MM2S_RVALID),
         .m_axis_mm2s_cmdsts_aclk(clk_wiz_0_clk_out1),
         .m_axis_mm2s_cmdsts_aresetn(rst_ps8_0_99M_peripheral_aresetn),
-        .m_axis_mm2s_sts_tready(1'b1),
+        .m_axis_mm2s_sts_tdata(axi_datamover_b2_M_AXIS_MM2S_STS_TDATA),
+        .m_axis_mm2s_sts_tready(axi_datamover_b2_M_AXIS_MM2S_STS_TREADY),
+        .m_axis_mm2s_sts_tvalid(axi_datamover_b2_M_AXIS_MM2S_STS_TVALID),
         .m_axis_mm2s_tdata(axi_datamover_b2_M_AXIS_MM2S_TDATA),
         .m_axis_mm2s_tlast(axi_datamover_b2_M_AXIS_MM2S_TLAST),
         .m_axis_mm2s_tready(axi_datamover_b2_M_AXIS_MM2S_TREADY),
@@ -516,7 +539,9 @@ module gemm_system
         .m_axi_mm2s_rvalid(axi_datamover_b3_M_AXI_MM2S_RVALID),
         .m_axis_mm2s_cmdsts_aclk(clk_wiz_0_clk_out1),
         .m_axis_mm2s_cmdsts_aresetn(rst_ps8_0_99M_peripheral_aresetn),
-        .m_axis_mm2s_sts_tready(1'b1),
+        .m_axis_mm2s_sts_tdata(axi_datamover_b3_M_AXIS_MM2S_STS_TDATA),
+        .m_axis_mm2s_sts_tready(axi_datamover_b3_M_AXIS_MM2S_STS_TREADY),
+        .m_axis_mm2s_sts_tvalid(axi_datamover_b3_M_AXIS_MM2S_STS_TVALID),
         .m_axis_mm2s_tdata(axi_datamover_b3_M_AXIS_MM2S_TDATA),
         .m_axis_mm2s_tlast(axi_datamover_b3_M_AXIS_MM2S_TLAST),
         .m_axis_mm2s_tready(axi_datamover_b3_M_AXIS_MM2S_TREADY),
@@ -674,6 +699,9 @@ module gemm_system
         .mm2s_b0_cmd_tdata(gemm_top_l2_0_mm2s_b0_cmd_TDATA),
         .mm2s_b0_cmd_tready(gemm_top_l2_0_mm2s_b0_cmd_TREADY),
         .mm2s_b0_cmd_tvalid(gemm_top_l2_0_mm2s_b0_cmd_TVALID),
+        .mm2s_b0_sts_tdata(axi_datamover_b0_M_AXIS_MM2S_STS_TDATA),
+        .mm2s_b0_sts_tready(axi_datamover_b0_M_AXIS_MM2S_STS_TREADY),
+        .mm2s_b0_sts_tvalid(axi_datamover_b0_M_AXIS_MM2S_STS_TVALID),
         .mm2s_b0_tdata(axi_datamover_b0_M_AXIS_MM2S_TDATA),
         .mm2s_b0_tlast(axi_datamover_b0_M_AXIS_MM2S_TLAST),
         .mm2s_b0_tready(axi_datamover_b0_M_AXIS_MM2S_TREADY),
@@ -681,6 +709,9 @@ module gemm_system
         .mm2s_b1_cmd_tdata(gemm_top_l2_0_mm2s_b1_cmd_TDATA),
         .mm2s_b1_cmd_tready(gemm_top_l2_0_mm2s_b1_cmd_TREADY),
         .mm2s_b1_cmd_tvalid(gemm_top_l2_0_mm2s_b1_cmd_TVALID),
+        .mm2s_b1_sts_tdata(axi_datamover_b1_M_AXIS_MM2S_STS_TDATA),
+        .mm2s_b1_sts_tready(axi_datamover_b1_M_AXIS_MM2S_STS_TREADY),
+        .mm2s_b1_sts_tvalid(axi_datamover_b1_M_AXIS_MM2S_STS_TVALID),
         .mm2s_b1_tdata(axi_datamover_b1_M_AXIS_MM2S_TDATA),
         .mm2s_b1_tlast(axi_datamover_b1_M_AXIS_MM2S_TLAST),
         .mm2s_b1_tready(axi_datamover_b1_M_AXIS_MM2S_TREADY),
@@ -688,6 +719,9 @@ module gemm_system
         .mm2s_b2_cmd_tdata(gemm_top_l2_0_mm2s_b2_cmd_TDATA),
         .mm2s_b2_cmd_tready(gemm_top_l2_0_mm2s_b2_cmd_TREADY),
         .mm2s_b2_cmd_tvalid(gemm_top_l2_0_mm2s_b2_cmd_TVALID),
+        .mm2s_b2_sts_tdata(axi_datamover_b2_M_AXIS_MM2S_STS_TDATA),
+        .mm2s_b2_sts_tready(axi_datamover_b2_M_AXIS_MM2S_STS_TREADY),
+        .mm2s_b2_sts_tvalid(axi_datamover_b2_M_AXIS_MM2S_STS_TVALID),
         .mm2s_b2_tdata(axi_datamover_b2_M_AXIS_MM2S_TDATA),
         .mm2s_b2_tlast(axi_datamover_b2_M_AXIS_MM2S_TLAST),
         .mm2s_b2_tready(axi_datamover_b2_M_AXIS_MM2S_TREADY),
@@ -695,6 +729,9 @@ module gemm_system
         .mm2s_b3_cmd_tdata(gemm_top_l2_0_mm2s_b3_cmd_TDATA),
         .mm2s_b3_cmd_tready(gemm_top_l2_0_mm2s_b3_cmd_TREADY),
         .mm2s_b3_cmd_tvalid(gemm_top_l2_0_mm2s_b3_cmd_TVALID),
+        .mm2s_b3_sts_tdata(axi_datamover_b3_M_AXIS_MM2S_STS_TDATA),
+        .mm2s_b3_sts_tready(axi_datamover_b3_M_AXIS_MM2S_STS_TREADY),
+        .mm2s_b3_sts_tvalid(axi_datamover_b3_M_AXIS_MM2S_STS_TVALID),
         .mm2s_b3_tdata(axi_datamover_b3_M_AXIS_MM2S_TDATA),
         .mm2s_b3_tlast(axi_datamover_b3_M_AXIS_MM2S_TLAST),
         .mm2s_b3_tready(axi_datamover_b3_M_AXIS_MM2S_TREADY),
@@ -702,6 +739,9 @@ module gemm_system
         .mm2s_cmd_tdata(gemm_top_l2_0_mm2s_cmd_TDATA),
         .mm2s_cmd_tready(gemm_top_l2_0_mm2s_cmd_TREADY),
         .mm2s_cmd_tvalid(gemm_top_l2_0_mm2s_cmd_TVALID),
+        .mm2s_sts_tdata(axi_datamover_0_M_AXIS_MM2S_STS_TDATA),
+        .mm2s_sts_tready(axi_datamover_0_M_AXIS_MM2S_STS_TREADY),
+        .mm2s_sts_tvalid(axi_datamover_0_M_AXIS_MM2S_STS_TVALID),
         .mm2s_tdata(axi_datamover_0_M_AXIS_MM2S_TDATA),
         .mm2s_tlast(axi_datamover_0_M_AXIS_MM2S_TLAST),
         .mm2s_tready(axi_datamover_0_M_AXIS_MM2S_TREADY),

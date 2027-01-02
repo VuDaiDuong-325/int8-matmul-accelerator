@@ -115,6 +115,7 @@ enum {
 #define NPU_HW_VER_TIER2   0x00080001u
 #define NPU_HW_VER_TIER3   0x00090001u
 #define NPU_HW_VER_TIER3_1 0x00090002u
+#define NPU_HW_VER_MM2S    0x00090003u
 #define NPU_FLAG_B_PACKED  0x1u   // 0x10 bit0: B dong goi theo block 64KB (nb, kb)
 #define NPU_FLAG_SAT_SYM   0x2u   // 0x10 bit1: bao hoa doi xung [-127, 127] (P1.5)
 #define NPU_FLAG_GEMV_MODE 0x4u   // 0x10 bit2: Level 2 64-MAC Streaming GEMV qua 4xHP0..HP3 (M=1)
@@ -125,6 +126,11 @@ enum {
 #define NPU_ST_BUSY     0x2u
 #define NPU_ST_DONE     0x4u    // sticky, doc la xoa
 #define NPU_ST_ERR      0x8u
+// An MM2S error can precede the last stream beat. Never return a buffer
+// to its caller just because ERR is set while the accelerator is still busy.
+static inline int npu_job_finished(uint32_t st) {
+    return !(st & NPU_ST_BUSY) && (st & (NPU_ST_DONE | NPU_ST_ERR));
+}
 
 #define NPU_OUT_INT8    1
 #define NPU_OUT_INT32   2
@@ -407,19 +413,18 @@ static inline int npu_run(npu_t *d, const npu_layout_t *l, uint32_t M, uint32_t 
     uint32_t st;
     do {
         st = d->regs[NPU_REG_CTRL];
-        if (npu_now() - t0 > timeout_s) { fprintf(stderr, "[npu] TIMEOUT (status=0x%x)\n", st); return -2; }
-    } while (!(st & (NPU_ST_DONE | NPU_ST_ERR)));
+        if (npu_now() - t0 > timeout_s) { fprintf(stderr, "[npu] TIMEOUT (status=0x%x), check DMA before reusing buffers\n", st); return -2; }
+    } while (!npu_job_finished(st));
     npu_dsb_sy();
     d->last_hw_ms = (npu_now() - t0) * 1e3;
+    if (st & NPU_ST_ERR) {
+        fprintf(stderr, "[npu] ERR: invalid configuration or DMA failure (CTRL=0x%x), discard C\n", st);
+        return -1;
+    }
     // NPU da ghi C xuong DDR: bo cac dong cache cu (co the do doc/prefetch truoc do) de CPU doc dung du lieu moi.
     if (mode & NPU_OUT_INT8)  npu_cache_flush_inv(d->ddr + l->off_c,   (size_t)M * l->ldc);
     if (mode & NPU_OUT_INT32) npu_cache_flush_inv(d->ddr + l->off_c32, (size_t)M * l->ldc32);
 
-    if (st & NPU_ST_ERR) {
-        fprintf(stderr, "[npu] ERR: cau hinh khong hop le (stride/base khong boi 16, k_dim khong phai luy thua 2 <= 256, "
-                        "out_mode=0, hoac stride nho hon kich thuoc dong)\n");
-        return -1;
-    }
     return 0;
 }
 

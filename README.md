@@ -1,5 +1,7 @@
 # INT8 GEMM / GEMV64 Hybrid Hardware Accelerator (Kria KV260 / KR260)
 
+> **MM2S patch for v3.1, HW_VERSION `0x0009_0003`.** Read errors from the shared DataMover and B0–B3 set CTRL[3] at offset `0x2C`. Discard the entire output on ERR. Wait for BUSY to clear before buffer reuse. If the software timeout expires, keep buffers reserved until the DMA subsystem is safely quiesced. No hardware watchdog. Historical measurements below predate this patch. Rebuild the bitstream and use the matching driver before deployment.
+
 A Programmable Logic (PL) **Hybrid Dual-Engine** hardware accelerator for **INT8 matrix multiplication (`GEMM`)** and **streaming vector-matrix multiplication (`GEMV`)** on the AMD/Xilinx Zynq UltraScale+ MPSoC (Kria KV260 / KR260, `xck26-sfvc784-2LV-c`). Running at **250 MHz** (`HW_VERSION = 0x0009_0002`, `Level 3A v3.1`), it pairs a $16 \times 16$ **Output-Stationary Systolic Array** (peak **128.0 GOPS**) for compute-bound prefill/encoder layers with a **64-MAC 4-Port Streaming GEMV Engine** fed by `4×HP0..HP3` (`512-bit` wide) for memory-bound autoregressive LLM decode.
 
 ---
